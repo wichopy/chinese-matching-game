@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>百字百词 中文配对游戏 • Chinese Word Match</title>
+<style>
+  :root {
+    --bg-1: #fff6ea;
+    --bg-2: #eef6ff;
+    --surface: rgba(255, 255, 255, 0.92);
+    --ink: #273046;
+    --muted: #68738f;
+    --accent: #ff5d7d;
+    --accent-2: #3b82f6;
+    --gold: #f59e0b;
+    --mint: #14b8a6;
+    --back-1: #ff7a8a;
+    --back-2: #ff9f43;
+    --back-dot: rgba(255, 255, 255, 0.25);
+    --radius-card: 18px;
+    --shadow-card: 0 7px 18px rgba(39, 48, 70, 0.12), 0 2px 5px rgba(39, 48, 70, 0.06);
+    --shadow-matched: 0 6px 16px rgba(20, 184, 166, 0.25), 0 0 0 3px rgba(20, 184, 166, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: ui-rounded, 'SF Pro Rounded', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(155deg, var(--bg-1) 0%, #f8f1ff 50%, var(--bg-2) 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+    touch-action: manipulation;
+  }
+
+  .bg-decor {
+    position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0;
+  }
+  .bg-decor span { position: absolute; border-radius: 50%; opacity: 0.35; }
+  .bg-decor span:nth-child(1) { width: 240px; height: 240px; background: #ffd8c2; top: -70px; left: -60px; }
+  .bg-decor span:nth-child(2) { width: 260px; height: 260px; background: #c7e6ff; bottom: -80px; right: -50px; }
+  .bg-decor span:nth-child(3) { width: 150px; height: 150px; background: #fde68a; top: 35%; right: 4%; }
+  .bg-decor span:nth-child(4) { width: 170px; height: 170px; background: #bbf7d0; bottom: 16%; left: 3%; }
+
+  #confetti-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 10px 14px 16px;
+    gap: 8px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 22px;
+    padding: 9px 14px;
+    box-shadow: 0 6px 22px rgba(39, 48, 70, 0.08);
+    border: 2px solid rgba(255, 255, 255, 0.95);
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 40px; height: 40px; border-radius: 13px;
+    background: linear-gradient(135deg, #ff5d7d, #ff9f43);
+    color: #fff; font-size: 20px; font-weight: 900;
+    display: grid; place-items: center;
+    box-shadow: 0 4px 10px rgba(255, 93, 125, 0.32);
+    flex-shrink: 0;
+  }
+  .brand h1 { margin: 0; font-size: clamp(1rem, 2.2vw, 1.28rem); font-weight: 900; line-height: 1.1; }
+  .brand small { display: block; font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+
+  .stats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #f1f5fb; border-radius: 999px;
+    padding: 5px 11px; font-weight: 800; font-size: 0.84rem;
+    border: 2px solid transparent;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pill.p1 { background: #fff0f4; color: #c9375d; }
+  .pill.p2 { background: #eef7ff; color: #2267b5; }
+  .pill.active-turn { transform: scale(1.06); border-color: currentColor; }
+
+  .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  button, select {
+    font-family: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(.2,.8,.3,1.4), filter 0.14s ease;
+  }
+  button { border: none; border-radius: 13px; }
+  button:active { transform: scale(0.94); }
+
+  .btn {
+    padding: 7px 12px; font-size: 0.84rem;
+    background: #fff; color: var(--ink);
+    box-shadow: 0 3px 0 #dce3f0, 0 3px 8px rgba(39, 48, 70, 0.07);
+    border: 2px solid #e5ebf6;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { filter: brightness(0.98); transform: translateY(-1px); }
+  .btn-primary {
+    background: linear-gradient(180deg, #ff6b8b 0%, #f43f5e 100%);
+    color: #fff; border: none;
+    box-shadow: 0 3px 0 #be123c, 0 5px 14px rgba(244, 63, 94, 0.28);
+  }
+  .btn-peek {
+    background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+    color: #5c3400; border: none;
+    box-shadow: 0 3px 0 #b45309, 0 5px 12px rgba(245, 158, 11, 0.26);
+  }
+  .btn-study {
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    color: #fff; border: none;
+    box-shadow: 0 3px 0 #0369a1, 0 5px 12px rgba(2, 132, 199, 0.25);
+  }
+  .btn-icon { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; font-size: 1rem; }
+
+  /* Controls Rows */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.82);
+    padding: 3px;
+    border-radius: 14px;
+    gap: 3px;
+    box-shadow: 0 2px 10px rgba(39, 48, 70, 0.06);
+    border: 2px solid rgba(255, 255, 255, 0.95);
+  }
+
+  .seg-btn {
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .seg-btn.active {
+    background: var(--ink);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(39, 48, 70, 0.18);
+  }
+  .seg-btn.practice.active { background: #ef4444; }
+  .seg-btn.known.active { background: #10b981; }
+
+  .topic-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid #e2e8f4;
+    border-radius: 12px;
+    padding: 6px 26px 6px 10px;
+    font-size: 0.8rem;
+    color: var(--ink);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2368738f' d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+  .topic-select.active {
+    border-color: var(--accent-2);
+    background-color: #eff6ff;
+    color: #1d4ed8;
+  }
+
+  .toggle-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 12px;
+    font-size: 0.8rem; font-weight: 800;
+    background: rgba(255,255,255,0.85); color: var(--muted);
+    border: 2px solid #e2e8f4;
+  }
+  .toggle-chip.on {
+    background: #eef2ff; color: #4338ca; border-color: #a5b4fc;
+  }
+
+  /* Turn Banner */
+  .turn-banner {
+    display: none; text-align: center; font-weight: 800; font-size: 0.95rem;
+    padding: 5px 16px; border-radius: 999px; margin: 0 auto;
+  }
+  .turn-banner.show { display: inline-flex; align-items: center; gap: 6px; }
+  .turn-banner.p1 { background: #ffe3ec; color: #b82952; border: 2px solid #ffb3c8; }
+  .turn-banner.p2 { background: #dff1ff; color: #1d5ca3; border: 2px solid #9fd4ff; }
+
+  /* Board */
+  .board-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 0 6px;
+  }
+
+  .board {
+    display: grid;
+    gap: var(--gap, 11px);
+    grid-auto-rows: var(--card-size, 150px);
+    justify-content: center;
+    align-content: center;
+    margin: 0 auto;
+  }
+
+  /* Cards (Safari/iOS/Chrome bulletproof 3D flip without preserve-3d bugs) */
+  .card {
+    position: relative;
+    width: var(--card-size, 150px);
+    height: var(--card-size, 150px);
+    cursor: pointer;
+    outline: none;
+  }
+  .card-inner {
+    position: relative; width: 100%; height: 100%;
+    transition: transform 0.2s ease;
+  }
+  .card:not(.flipped):not(.matched):hover .card-inner {
+    transform: translateY(-3px) scale(1.02);
+  }
+
+  .card-face {
+    position: absolute; inset: 0;
+    border-radius: var(--radius-card);
+    background: #fff;
+    box-shadow: var(--shadow-card);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition: transform 0.48s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.22s ease;
+  }
+
+  /* Card Back */
+  .card-back {
+    padding: 6.5%; display: flex;
+    transform: perspective(900px) rotateY(0deg);
+    opacity: 1;
+    z-index: 2;
+  }
+  .card.flipped .card-back,
+  .card.matched .card-back,
+  .card.peeking .card-back {
+    transform: perspective(900px) rotateY(180deg);
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .card-back-pattern {
+    flex: 1;
+    border-radius: calc(var(--radius-card) * 0.62);
+    background-image:
+      radial-gradient(var(--back-dot) 18%, transparent 19%),
+      radial-gradient(var(--back-dot) 18%, transparent 19%),
+      linear-gradient(135deg, var(--back-1) 0%, var(--back-2) 100%);
+    background-size: 20px 20px, 20px 20px, 100% 100%;
+    background-position: 0 0, 10px 10px, 0 0;
+    display: grid; place-items: center;
+  }
+  .card-back-pattern.pic-back {
+    background-image:
+      radial-gradient(var(--back-dot) 18%, transparent 19%),
+      radial-gradient(var(--back-dot) 18%, transparent 19%),
+      linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+  }
+  .card-back-pattern.py-back {
+    background-image:
+      radial-gradient(var(--back-dot) 18%, transparent 19%),
+      radial-gradient(var(--back-dot) 18%, transparent 19%),
+      linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+  }
+  .card-back-emblem {
+    width: 46%; height: 46%; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    display: grid; place-items: center;
+    font-size: clamp(0.95rem, 2.2vw, 1.55rem);
+    font-weight: 900; color: #e11d48;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  }
+  .card-back-pattern.pic-back .card-back-emblem { color: #2563eb; }
+  .card-back-pattern.py-back .card-back-emblem { color: #9333ea; }
+
+  /* Card Front */
+  .card-front {
+    transform: perspective(900px) rotateY(-180deg);
+    padding: 7%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #fff;
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .card.flipped .card-front,
+  .card.matched .card-front,
+  .card.peeking .card-front {
+    transform: perspective(900px) rotateY(0deg);
+    opacity: 1;
+    z-index: 2;
+    pointer-events: auto;
+  }
+
+  .card-front-word {
+    width: 100%; height: 100%;
+    border-radius: calc(var(--radius-card) * 0.56);
+    background: linear-gradient(180deg, #fffdf9 0%, #fff6ec 100%);
+    border: 2px solid #fde6c4;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 6px;
+    gap: 3px;
+  }
+
+  .card-front-word.pinyin-only {
+    background: linear-gradient(180deg, #fdf4ff 0%, #fae8ff 100%);
+    border-color: #e9d5ff;
+  }
+
+  .pinyin-text {
+    font-size: var(--py-size, 0.9rem);
+    font-weight: 800;
+    color: #e11d48;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    min-height: 1.1em;
+  }
+  .pinyin-text.hidden { display: none; }
+  .card-front-word.pinyin-only .pinyin-text {
+    font-size: calc(var(--py-size, 0.9rem) * 1.48);
+    color: #7e22ce;
+    line-height: 1.25;
+  }
+  .card-front-word.pinyin-only .pinyin-text.py-long {
+    font-size: calc(var(--py-size, 0.9rem) * 1.18);
+  }
+
+  .hanzi-text {
+    font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Heiti SC', sans-serif;
+    font-size: var(--hz-size, 2.1rem);
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.18;
+    word-break: keep-all;
+  }
+  .hanzi-text.hidden { display: none; }
+  .hanzi-text.len-3 { font-size: calc(var(--hz-size, 2.1rem) * 0.78); }
+  .hanzi-text.len-4 { font-size: calc(var(--hz-size, 2.1rem) * 0.64); }
+  .card-front-word.hanzi-only .hanzi-text {
+    font-size: calc(var(--hz-size, 2.1rem) * 1.18);
+  }
+  .card-front-word.hanzi-only .hanzi-text.len-3 { font-size: calc(var(--hz-size, 2.1rem) * 0.90); }
+  .card-front-word.hanzi-only .hanzi-text.len-4 { font-size: calc(var(--hz-size, 2.1rem) * 0.72); }
+
+  .card-mini-art {
+    width: 34%; height: 34%;
+    margin-top: 2px;
+    opacity: 0.92;
+  }
+
+  .card-front-pic {
+    width: 100%; height: 100%;
+    border-radius: calc(var(--radius-card) * 0.56);
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 5%;
+    gap: 2px;
+  }
+  .card-front-pic svg { width: 84%; height: 84%; display: block; }
+  .pic-hint-en {
+    font-size: clamp(0.62rem, 1.15vw, 0.78rem);
+    font-weight: 800;
+    color: #64748b;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 96%;
+  }
+
+  .card.matched .card-front { box-shadow: var(--shadow-matched); }
+  .card.matched .card-inner { animation: matchBounce 0.48s cubic-bezier(0.22, 1.4, 0.36, 1); }
+  .card.matched::after {
+    content: "🔊";
+    position: absolute; top: -5px; right: -5px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(135deg, #34d399, #0d9488);
+    color: #fff; font-size: 11px;
+    display: grid; place-items: center;
+    box-shadow: 0 3px 8px rgba(13, 148, 136, 0.4);
+    z-index: 4;
+    animation: popIn 0.3s ease;
+    pointer-events: none;
+  }
+  .card.wrong .card-inner { animation: gentleShake 0.4s ease; }
+
+  @keyframes matchBounce {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.09); }
+    75% { transform: scale(0.96); }
+    100% { transform: scale(1); }
+  }
+  @keyframes gentleShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px) rotate(-1.5deg); }
+    75% { transform: translateX(6px) rotate(1.5deg); }
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.4); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Match Celebration Card Popup (Shows Picture + Hanzi + Pinyin + Audio!) */
+  .match-popup-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(30, 41, 59, 0.34);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    padding: 18px; z-index: 95;
+    transform: translateZ(100px); -webkit-transform: translateZ(100px);
+  }
+  .match-popup-backdrop.open { display: flex; }
+
+  .match-card {
+    background: #fff;
+    border-radius: 30px;
+    padding: 22px 26px 20px;
+    max-width: 340px; width: 100%;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(30, 41, 59, 0.28);
+    border: 5px solid #fde68a;
+    animation: popIn 0.3s cubic-bezier(0.22, 1.35, 0.36, 1);
+    position: relative;
+  }
+  .match-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #34d399, #10b981);
+    color: #fff; font-weight: 900; font-size: 0.85rem;
+    padding: 4px 14px; border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .match-art {
+    width: 150px; height: 150px;
+    margin: 0 auto 10px;
+    border-radius: 24px;
+    background: #f8fafc;
+    border: 3px solid #e2e8f0;
+    display: grid; place-items: center;
+    padding: 10px;
+  }
+  .match-art svg { width: 100%; height: 100%; }
+  .match-pinyin {
+    font-size: 1.25rem; font-weight: 800; color: #e11d48; margin-bottom: 2px;
+  }
+  .match-hanzi {
+    font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Heiti SC', sans-serif;
+    font-size: 2.8rem; font-weight: 700; color: #0f172a; line-height: 1.18; margin-bottom: 4px;
+  }
+  .match-en {
+    font-size: 1rem; font-weight: 700; color: var(--muted); margin-bottom: 14px;
+  }
+  .match-btns { display: flex; justify-content: center; gap: 10px; }
+
+  /* Generic Modal (Win & Study List) */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(30, 41, 59, 0.45);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 105;
+    transform: translateZ(120px); -webkit-transform: translateZ(120px);
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: 28px;
+    padding: 24px;
+    max-width: 440px; width: 100%;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(30, 41, 59, 0.25);
+    border: 4px solid #fff3cd;
+    animation: popIn 0.3s ease;
+  }
+  .modal.wide {
+    max-width: 860px;
+    max-height: 88dvh;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    padding: 18px 20px;
+  }
+  .modal h2 { margin: 4px 0 6px; font-size: 1.65rem; font-weight: 900; }
+  .modal p { margin: 0 0 14px; color: var(--muted); font-weight: 700; }
+  .stars-row { font-size: 2.5rem; letter-spacing: 5px; }
+  .win-stats { display: flex; justify-content: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .win-stat { background: #f1f5fb; border-radius: 16px; padding: 10px 16px; min-width: 100px; }
+  .win-stat strong { display: block; font-size: 1.25rem; }
+  .win-stat span { font-size: 0.76rem; color: var(--muted); font-weight: 700; }
+
+  /* Study Word List Grid */
+  .study-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .study-grid {
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    padding: 4px 2px 8px;
+  }
+  .study-tile {
+    background: #fffdf9;
+    border: 2px solid #e5ebf6;
+    border-radius: 16px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .study-tile:hover { transform: translateY(-2px); border-color: #93c5fd; }
+  .study-tile.known { border-color: #a7f3d0; background: #f0fdf9; }
+  .study-tile-art { width: 64px; height: 64px; margin: 0 auto 4px; }
+  .study-tile-art svg { width: 100%; height: 100%; }
+  .study-tile .py { font-size: 0.76rem; font-weight: 800; color: #e11d48; }
+  .study-tile .hz { font-size: 1.28rem; font-weight: 900; color: #0f172a; line-height: 1.2; }
+  .study-tile .en { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+  .study-mark {
+    position: absolute; top: 6px; right: 6px;
+    width: 24px; height: 24px; border-radius: 50%;
+    font-size: 0.75rem; font-weight: 900;
+    display: grid; place-items: center;
+    border: none;
+  }
+  .study-mark.yes { background: #10b981; color: #fff; }
+  .study-mark.no  { background: #fee2e2; color: #dc2626; }
+
+  .toast {
+    position: fixed; bottom: 18px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(30, 41, 59, 0.92); color: #fff;
+    padding: 9px 18px; border-radius: 999px;
+    font-weight: 800; font-size: 0.92rem;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 115;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) {
+    .app { padding: 8px 8px 14px; gap: 6px; }
+    header { padding: 8px 10px; border-radius: 18px; justify-content: center; }
+    .brand small { display: none; }
+    .btn { padding: 6px 10px; font-size: 0.78rem; }
+    .seg-btn { padding: 5px 8px; font-size: 0.74rem; }
+    .card.matched::after { width: 18px; height: 18px; font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-decor" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<canvas id="confetti-canvas"></canvas>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">字</div>
+      <div>
+        <h1>百字百词配对</h1>
+        <small>Chinese 100-Word Memory Match</small>
+      </div>
+    </div>
+
+    <div class="stats" id="stats-area"></div>
+
+    <div class="actions">
+      <button class="btn btn-study" id="btn-study">📚 100 Words</button>
+      <button class="btn btn-peek" id="btn-peek">👀 Peek</button>
+      <button class="btn btn-primary" id="btn-restart">🔀 New</button>
+      <button class="btn btn-icon" id="btn-sound" title="Sound On/Off">🔊</button>
+    </div>
+  </header>
+
+  <div class="controls-bar">
+    <!-- Match Mode -->
+    <div class="seg-group" id="match-mode-picker" title="How cards match">
+      <button class="seg-btn active" data-mmode="word-pic">字↔图 Word &amp; Pic</button>
+      <button class="seg-btn" data-mmode="word-word">字↔字 Word &amp; Word</button>
+      <button class="seg-btn" data-mmode="hanzi-pinyin">字↔拼 Chinese &amp; Pinyin</button>
+    </div>
+
+    <!-- Word Filter -->
+    <div class="seg-group" id="filter-picker">
+      <button class="seg-btn practice active" data-filter="practice">✗ Practice (<span id="cnt-practice">78</span>)</button>
+      <button class="seg-btn" data-filter="all">All (100)</button>
+      <button class="seg-btn known" data-filter="known">✓ Known (<span id="cnt-known">22</span>)</button>
+    </div>
+
+    <select class="topic-select" id="topic-select" aria-label="Filter by topic">
+      <option value="">🏷️ By Topic...</option>
+      <option value="colors">🎨 Colors (7)</option>
+      <option value="food">🍉 Food &amp; Taste (17)</option>
+      <option value="positions">📦 Positions (7)</option>
+      <option value="animals">🐱 Animals &amp; Toys (6)</option>
+      <option value="body">👀 Body &amp; Health (10)</option>
+      <option value="vehicles">🚗 Vehicles (5)</option>
+      <option value="actions">⚽ Sports &amp; Routine (10)</option>
+      <option value="time">⏰ Time &amp; Days (7)</option>
+      <option value="holidays">🎉 Holidays (5)</option>
+      <option value="feelings">😊 Feelings (7)</option>
+      <option value="people">👩‍🏫 People &amp; School (7)</option>
+      <option value="places">🎡 Places &amp; Cities (12)</option>
+    </select>
+
+    <!-- Board Size -->
+    <div class="seg-group" id="size-picker">
+      <button class="seg-btn active" data-pairs="6">6 Pairs</button>
+      <button class="seg-btn" data-pairs="8">8 Pairs</button>
+      <button class="seg-btn" data-pairs="12">12 Pairs</button>
+    </div>
+
+    <!-- Players -->
+    <div class="seg-group" id="player-picker">
+      <button class="seg-btn active" data-players="1">👤 1P</button>
+      <button class="seg-btn" data-players="2">👥 2P</button>
+    </div>
+
+    <!-- Text Display Mode: Both / Chinese Only / Pinyin Only -->
+    <div class="seg-group" id="display-picker" title="Choose what appears on word cards">
+      <button class="seg-btn active" data-display="both">汉字+拼音</button>
+      <button class="seg-btn" data-display="hanzi">仅汉字 Chinese</button>
+      <button class="seg-btn" data-display="pinyin">仅拼音 Pinyin</button>
+    </div>
+    <button class="toggle-chip" id="btn-speak-flip" title="Also speak Chinese word when flipping a word card">🗣️ Read on Flip</button>
+  </div>
+
+  <div class="turn-banner" id="turn-banner"></div>
+
+  <main class="board-wrap">
+    <div class="board" id="board"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Match Celebration Popup -->
+<div class="match-popup-backdrop" id="match-popup">
+  <div class="match-card">
+    <div class="match-badge" id="mp-badge">✨ Match! 配对成功!</div>
+    <div class="match-art" id="mp-art"></div>
+    <div class="match-pinyin" id="mp-pinyin"></div>
+    <div class="match-hanzi" id="mp-hanzi"></div>
+    <div class="match-en" id="mp-en"></div>
+    <div class="match-btns">
+      <button class="btn btn-study" id="mp-speak">🔊 Listen Again</button>
+      <button class="btn btn-primary" id="mp-next">Continue ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- Victory Modal -->
+<div class="modal-backdrop" id="win-modal">
+  <div class="modal">
+    <div class="stars-row" id="win-stars">⭐⭐⭐</div>
+    <h2 id="win-title">太棒了! Awesome! 🎉</h2>
+    <p id="win-sub"></p>
+    <div class="win-stats" id="win-stats"></div>
+    <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="btn-play-again">🎮 Play Again</button>
+      <button class="btn btn-study" id="btn-review-matched">📚 View 100 Words</button>
+    </div>
+  </div>
+</div>
+
+<!-- 100-Word Study Flashcards Modal -->
+<div class="modal-backdrop" id="study-modal">
+  <div class="modal wide">
+    <div class="study-head">
+      <div>
+        <h2 style="margin:0;font-size:1.3rem;">📚 百字百词 Flashcards (Tap to Hear Mandarin!)</h2>
+        <small style="color:var(--muted);font-weight:700;">Tap a card to hear pronunciation • Tap ✓/✗ to update mastery</small>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn" id="study-filter-btn">Showing: All (100)</button>
+        <button class="btn btn-primary" id="btn-close-study">✕ Done</button>
+      </div>
+    </div>
+    <div class="study-grid" id="study-grid"></div>
+  </div>
+</div>
+
+<script>
+const BASE_WORDS = [{"id": 1, "hanzi": "颜色", "pinyin": "yán sè", "en": "Color", "known": true, "topic": "colors", "art": "palette"}, {"id": 2, "hanzi": "蓝色", "pinyin": "lán sè", "en": "Blue", "known": true, "topic": "colors", "art": "color_blue"}, {"id": 3, "hanzi": "绿色", "pinyin": "lǜ sè", "en": "Green", "known": true, "topic": "colors", "art": "color_green"}, {"id": 4, "hanzi": "黄色", "pinyin": "huáng sè", "en": "Yellow", "known": true, "topic": "colors", "art": "color_yellow"}, {"id": 5, "hanzi": "白色", "pinyin": "bái sè", "en": "White", "known": true, "topic": "colors", "art": "color_white"}, {"id": 6, "hanzi": "紫色", "pinyin": "zǐ sè", "en": "Purple", "known": false, "topic": "colors", "art": "color_purple"}, {"id": 7, "hanzi": "红色", "pinyin": "hóng sè", "en": "Red", "known": true, "topic": "colors", "art": "color_red"}, {"id": 8, "hanzi": "喜欢", "pinyin": "xǐ huan", "en": "Like / Love", "known": false, "topic": "feelings", "art": "like"}, {"id": 9, "hanzi": "胡萝卜", "pinyin": "hú luó bo", "en": "Carrot", "known": true, "topic": "food", "art": "carrot"}, {"id": 10, "hanzi": "黄瓜", "pinyin": "huáng guā", "en": "Cucumber", "known": true, "topic": "food", "art": "cucumber"}, {"id": 11, "hanzi": "洋葱", "pinyin": "yáng cōng", "en": "Onion", "known": true, "topic": "food", "art": "onion"}, {"id": 12, "hanzi": "土豆", "pinyin": "tǔ dòu", "en": "Potato", "known": true, "topic": "food", "art": "potato"}, {"id": 13, "hanzi": "西兰花", "pinyin": "xī lán huā", "en": "Broccoli", "known": true, "topic": "food", "art": "broccoli"}, {"id": 14, "hanzi": "西红柿", "pinyin": "xī hóng shì", "en": "Tomato", "known": true, "topic": "food", "art": "tomato"}, {"id": 15, "hanzi": "西瓜", "pinyin": "xī guā", "en": "Watermelon", "known": true, "topic": "food", "art": "watermelon"}, {"id": 16, "hanzi": "跑步", "pinyin": "pǎo bù", "en": "Run", "known": false, "topic": "actions", "art": "run"}, {"id": 17, "hanzi": "踢足球", "pinyin": "tī zú qiú", "en": "Play Soccer", "known": true, "topic": "actions", "art": "soccer"}, {"id": 18, "hanzi": "滑冰", "pinyin": "huá bīng", "en": "Ice Skate", "known": false, "topic": "actions", "art": "skate"}, {"id": 19, "hanzi": "打乒乓球", "pinyin": "dǎ pīng pāng qiú", "en": "Ping-Pong", "known": true, "topic": "actions", "art": "pingpong"}, {"id": 20, "hanzi": "游泳", "pinyin": "yóu yǒng", "en": "Swim", "known": true, "topic": "actions", "art": "swim"}, {"id": 21, "hanzi": "上面", "pinyin": "shàng miàn", "en": "On Top / Above", "known": true, "topic": "positions", "art": "pos_up"}, {"id": 22, "hanzi": "中间", "pinyin": "zhōng jiān", "en": "Middle", "known": false, "topic": "positions", "art": "pos_mid"}, {"id": 23, "hanzi": "下面", "pinyin": "xià miàn", "en": "Under / Below", "known": true, "topic": "positions", "art": "pos_down"}, {"id": 24, "hanzi": "前面", "pinyin": "qián miàn", "en": "In Front", "known": false, "topic": "positions", "art": "pos_front"}, {"id": 25, "hanzi": "后面", "pinyin": "hòu miàn", "en": "Behind", "known": false, "topic": "positions", "art": "pos_back"}, {"id": 26, "hanzi": "里面", "pinyin": "lǐ miàn", "en": "Inside", "known": false, "topic": "positions", "art": "pos_in"}, {"id": 27, "hanzi": "外面", "pinyin": "wài miàn", "en": "Outside", "known": false, "topic": "positions", "art": "pos_out"}, {"id": 28, "hanzi": "布娃娃", "pinyin": "bù wá wa", "en": "Rag Doll", "known": false, "topic": "animals", "art": "doll"}, {"id": 29, "hanzi": "玩具熊", "pinyin": "wán jù xióng", "en": "Teddy Bear", "known": false, "topic": "animals", "art": "teddy"}, {"id": 30, "hanzi": "小猫", "pinyin": "xiǎo māo", "en": "Kitten / Cat", "known": false, "topic": "animals", "art": "cat"}, {"id": 31, "hanzi": "小狗", "pinyin": "xiǎo gǒu", "en": "Puppy / Dog", "known": false, "topic": "animals", "art": "dog"}, {"id": 32, "hanzi": "书", "pinyin": "shū", "en": "Book", "known": false, "topic": "people", "art": "book"}, {"id": 33, "hanzi": "笔", "pinyin": "bǐ", "en": "Pencil / Pen", "known": false, "topic": "people", "art": "pen"}, {"id": 34, "hanzi": "小鸟", "pinyin": "xiǎo niǎo", "en": "Little Bird", "known": true, "topic": "animals", "art": "bird"}, {"id": 35, "hanzi": "头", "pinyin": "tóu", "en": "Head", "known": true, "topic": "body", "art": "head"}, {"id": 36, "hanzi": "耳朵", "pinyin": "ěr duo", "en": "Ear", "known": false, "topic": "body", "art": "ear"}, {"id": 37, "hanzi": "尾巴", "pinyin": "wěi ba", "en": "Tail", "known": false, "topic": "animals", "art": "tail"}, {"id": 38, "hanzi": "嘴", "pinyin": "zuǐ", "en": "Mouth", "known": false, "topic": "body", "art": "mouth"}, {"id": 39, "hanzi": "鼻子", "pinyin": "bí zi", "en": "Nose", "known": false, "topic": "body", "art": "nose"}, {"id": 40, "hanzi": "眼睛", "pinyin": "yǎn jing", "en": "Eyes", "known": false, "topic": "body", "art": "eyes"}, {"id": 41, "hanzi": "汽车", "pinyin": "qì chē", "en": "Car", "known": false, "topic": "vehicles", "art": "car"}, {"id": 42, "hanzi": "地铁", "pinyin": "dì tiě", "en": "Subway", "known": false, "topic": "vehicles", "art": "subway"}, {"id": 43, "hanzi": "火车", "pinyin": "huǒ chē", "en": "Train", "known": false, "topic": "vehicles", "art": "train"}, {"id": 44, "hanzi": "轮船", "pinyin": "lún chuán", "en": "Ship", "known": false, "topic": "vehicles", "art": "ship"}, {"id": 45, "hanzi": "飞机", "pinyin": "fēi jī", "en": "Airplane", "known": false, "topic": "vehicles", "art": "plane"}, {"id": 46, "hanzi": "我们", "pinyin": "wǒ men", "en": "We / Us", "known": true, "topic": "people", "art": "we"}, {"id": 47, "hanzi": "几岁", "pinyin": "jǐ suì", "en": "How Old?", "known": false, "topic": "people", "art": "howold"}, {"id": 48, "hanzi": "生日", "pinyin": "shēng rì", "en": "Birthday", "known": false, "topic": "holidays", "art": "birthday"}, {"id": 49, "hanzi": "快乐", "pinyin": "kuài lè", "en": "Happy", "known": false, "topic": "feelings", "art": "happy"}, {"id": 50, "hanzi": "圣诞节", "pinyin": "shèng dàn jié", "en": "Christmas", "known": false, "topic": "holidays", "art": "christmas"}, {"id": 51, "hanzi": "新年", "pinyin": "xīn nián", "en": "New Year", "known": false, "topic": "holidays", "art": "newyear"}, {"id": 52, "hanzi": "春节", "pinyin": "chūn jié", "en": "Spring Festival", "known": false, "topic": "holidays", "art": "cny"}, {"id": 53, "hanzi": "母亲节", "pinyin": "mǔ qīn jié", "en": "Mother's Day", "known": false, "topic": "holidays", "art": "mothersday"}, {"id": 54, "hanzi": "现在", "pinyin": "xiàn zài", "en": "Now", "known": false, "topic": "time", "art": "now"}, {"id": 55, "hanzi": "十点半", "pinyin": "shí diǎn bàn", "en": "10:30", "known": false, "topic": "time", "art": "clock1030"}, {"id": 56, "hanzi": "起床", "pinyin": "qǐ chuáng", "en": "Wake Up", "known": false, "topic": "actions", "art": "wakeup"}, {"id": 57, "hanzi": "洗澡", "pinyin": "xǐ zǎo", "en": "Take a Bath", "known": false, "topic": "actions", "art": "bath"}, {"id": 58, "hanzi": "去学校", "pinyin": "qù xué xiào", "en": "Go to School", "known": false, "topic": "actions", "art": "goschool"}, {"id": 59, "hanzi": "回家", "pinyin": "huí jiā", "en": "Go Home", "known": false, "topic": "actions", "art": "gohome"}, {"id": 60, "hanzi": "睡觉", "pinyin": "shuì jiào", "en": "Sleep", "known": false, "topic": "actions", "art": "sleep"}, {"id": 61, "hanzi": "电话", "pinyin": "diàn huà", "en": "Telephone", "known": false, "topic": "people", "art": "phone"}, {"id": 62, "hanzi": "上午", "pinyin": "shàng wǔ", "en": "Morning", "known": false, "topic": "time", "art": "morning"}, {"id": 63, "hanzi": "中午", "pinyin": "zhōng wǔ", "en": "Noon", "known": false, "topic": "time", "art": "noon"}, {"id": 64, "hanzi": "下午", "pinyin": "xià wǔ", "en": "Afternoon", "known": false, "topic": "time", "art": "afternoon"}, {"id": 65, "hanzi": "晚上", "pinyin": "wǎn shang", "en": "Evening / Night", "known": false, "topic": "time", "art": "night"}, {"id": 66, "hanzi": "怎么了", "pinyin": "zěn me le", "en": "What's Wrong?", "known": false, "topic": "body", "art": "whatswrong"}, {"id": 67, "hanzi": "牙疼", "pinyin": "yá téng", "en": "Toothache", "known": false, "topic": "body", "art": "toothache"}, {"id": 68, "hanzi": "肚子疼", "pinyin": "dù zi téng", "en": "Tummy Ache", "known": false, "topic": "body", "art": "tummyache"}, {"id": 69, "hanzi": "手疼", "pinyin": "shǒu téng", "en": "Hand Hurts", "known": false, "topic": "body", "art": "handache"}, {"id": 70, "hanzi": "腿疼", "pinyin": "tuǐ téng", "en": "Leg Hurts", "known": false, "topic": "body", "art": "legache"}, {"id": 71, "hanzi": "好吃", "pinyin": "hǎo chī", "en": "Delicious", "known": false, "topic": "food", "art": "yummy"}, {"id": 72, "hanzi": "好喝", "pinyin": "hǎo hē", "en": "Tasty Drink", "known": false, "topic": "food", "art": "tastydrink"}, {"id": 73, "hanzi": "有点儿", "pinyin": "yǒu diǎnr", "en": "A Little Bit", "known": false, "topic": "feelings", "art": "alittle"}, {"id": 74, "hanzi": "酸", "pinyin": "suān", "en": "Sour", "known": false, "topic": "food", "art": "sour"}, {"id": 75, "hanzi": "甜", "pinyin": "tián", "en": "Sweet", "known": false, "topic": "food", "art": "sweet"}, {"id": 76, "hanzi": "苦", "pinyin": "kǔ", "en": "Bitter", "known": false, "topic": "food", "art": "bitter"}, {"id": 77, "hanzi": "辣", "pinyin": "là", "en": "Spicy", "known": false, "topic": "food", "art": "spicy"}, {"id": 78, "hanzi": "咸", "pinyin": "xián", "en": "Salty", "known": false, "topic": "food", "art": "salty"}, {"id": 79, "hanzi": "菜", "pinyin": "cài", "en": "Dish / Veggies", "known": false, "topic": "food", "art": "dish"}, {"id": 80, "hanzi": "汤", "pinyin": "tāng", "en": "Soup", "known": false, "topic": "food", "art": "soup"}, {"id": 81, "hanzi": "果汁", "pinyin": "guǒ zhī", "en": "Fruit Juice", "known": false, "topic": "food", "art": "juice"}, {"id": 82, "hanzi": "饿", "pinyin": "è", "en": "Hungry", "known": false, "topic": "feelings", "art": "hungry"}, {"id": 83, "hanzi": "渴", "pinyin": "kě", "en": "Thirsty", "known": false, "topic": "feelings", "art": "thirsty"}, {"id": 84, "hanzi": "困", "pinyin": "kùn", "en": "Sleepy", "known": false, "topic": "feelings", "art": "sleepy"}, {"id": 85, "hanzi": "累", "pinyin": "lèi", "en": "Tired", "known": false, "topic": "feelings", "art": "tired"}, {"id": 86, "hanzi": "明天", "pinyin": "míng tiān", "en": "Tomorrow", "known": false, "topic": "time", "art": "tomorrow"}, {"id": 87, "hanzi": "想去", "pinyin": "xiǎng qù", "en": "Want to Go", "known": false, "topic": "places", "art": "wantgo"}, {"id": 88, "hanzi": "哪里", "pinyin": "nǎ lǐ", "en": "Where?", "known": false, "topic": "places", "art": "where"}, {"id": 89, "hanzi": "动物园", "pinyin": "dòng wù yuán", "en": "Zoo", "known": false, "topic": "places", "art": "zoo"}, {"id": 90, "hanzi": "海边", "pinyin": "hǎi biān", "en": "Beach", "known": false, "topic": "places", "art": "beach"}, {"id": 91, "hanzi": "超市", "pinyin": "chāo shì", "en": "Supermarket", "known": false, "topic": "places", "art": "market"}, {"id": 92, "hanzi": "公园", "pinyin": "gōng yuán", "en": "Park", "known": false, "topic": "places", "art": "park"}, {"id": 93, "hanzi": "游乐园", "pinyin": "yóu lè yuán", "en": "Amusement Park", "known": false, "topic": "places", "art": "amusement"}, {"id": 94, "hanzi": "欢迎来", "pinyin": "huān yíng lái", "en": "Welcome!", "known": false, "topic": "people", "art": "welcome"}, {"id": 95, "hanzi": "北京", "pinyin": "běi jīng", "en": "Beijing", "known": false, "topic": "places", "art": "beijing"}, {"id": 96, "hanzi": "香港", "pinyin": "xiāng gǎng", "en": "Hong Kong", "known": false, "topic": "places", "art": "hongkong"}, {"id": 97, "hanzi": "上海", "pinyin": "shàng hǎi", "en": "Shanghai", "known": false, "topic": "places", "art": "shanghai"}, {"id": 98, "hanzi": "我家", "pinyin": "wǒ jiā", "en": "My Home", "known": false, "topic": "places", "art": "myhome"}, {"id": 99, "hanzi": "中文学校", "pinyin": "zhōng wén xué xiào", "en": "Chinese School", "known": false, "topic": "places", "art": "chschool"}, {"id": 100, "hanzi": "老师", "pinyin": "lǎo shī", "en": "Teacher", "known": true, "topic": "people", "art": "teacher"}];
+
+// Load saved ✓/✗ mastery overrides from localStorage if available
+const STORAGE_KEY = 'chinese_100words_known_v1';
+let knownMap = {};
+BASE_WORDS.forEach(w => { knownMap[w.id] = w.known; });
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+  if (saved && typeof saved === 'object') {
+    Object.keys(saved).forEach(k => { knownMap[Number(k)] = !!saved[k]; });
+  }
+} catch (_) {}
+
+function saveKnownMap() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(knownMap)); } catch (_) {}
+}
+
+function getAllWords() {
+  return BASE_WORDS.map(w => ({ ...w, known: !!knownMap[w.id] }));
+}
+
+// =========================================================================
+// CUSTOM KID-FRIENDLY VECTOR SVG ARTWORK FOR ALL 100 WORDS
+// =========================================================================
+function svgWrap(bg, body) {
+  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="116" height="116" rx="22" fill="${bg}"/>
+    ${body}
+  </svg>`;
+}
+
+function colorCardArt(fill, stroke, labelBg, accent) {
+  return svgWrap(labelBg, `
+    <path d="M60 18 C36 18 22 38 22 58 C22 80 39 98 60 98 C81 98 98 80 98 58 C98 38 84 18 60 18 Z" fill="${fill}" stroke="${stroke}" stroke-width="4"/>
+    <ellipse cx="44" cy="44" rx="9" ry="13" fill="rgba(255,255,255,0.45)" transform="rotate(-22 44 44)"/>
+    <circle cx="48" cy="64" r="4" fill="${accent}"/>
+    <circle cx="72" cy="64" r="4" fill="${accent}"/>
+    <path d="M50 74 Q60 84 70 74" fill="none" stroke="${accent}" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M56 98 L60 105 L64 98 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+  `);
+}
+
+function posArt(kind) {
+  // Consistent Montessori box + bright coral ball for all 7 positions!
+  const box = (x, y, w, h, op=1) => `
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#60a5fa" stroke="#1d4ed8" stroke-width="3.5" opacity="${op}"/>
+    <line x1="${x}" y1="${y+h/2}" x2="${x+w}" y2="${y+h/2}" stroke="#93c5fd" stroke-width="2" opacity="${op}"/>`;
+  const ball = (cx, cy, r=15) => `
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fb7185" stroke="#be123c" stroke-width="3.5"/>
+    <circle cx="${cx-4}" cy="${cy-4}" r="${r*0.28}" fill="rgba(255,255,255,0.65)"/>`;
+
+  if (kind === 'pos_up') {
+    return svgWrap('#eff6ff', `${box(32, 62, 56, 40)}${ball(60, 44, 15)}
+      <path d="M60 12 L52 22 L68 22 Z" fill="#f59e0b"/>`);
+  }
+  if (kind === 'pos_down') {
+    return svgWrap('#eff6ff', `${box(32, 20, 56, 40)}${ball(60, 82, 15)}
+      <path d="M60 112 L52 102 L68 102 Z" fill="#f59e0b"/>`);
+  }
+  if (kind === 'pos_mid') {
+    return svgWrap('#eff6ff', `${box(10, 42, 32, 42)}${box(78, 42, 32, 42)}${ball(60, 63, 15)}
+      <path d="M60 20 L52 30 L68 30 Z" fill="#f59e0b" transform="rotate(180 60 25)"/>`);
+  }
+  if (kind === 'pos_front') {
+    return svgWrap('#eff6ff', `${box(40, 26, 56, 52, 0.55)}${ball(48, 74, 21)}
+      <text x="86" y="106" font-size="14" font-weight="900" fill="#1d4ed8">→</text>`);
+  }
+  if (kind === 'pos_back') {
+    return svgWrap('#eff6ff', `${ball(74, 42, 18)}${box(28, 44, 58, 52, 1)}`);
+  }
+  if (kind === 'pos_in') {
+    return svgWrap('#eff6ff', `
+      <rect x="26" y="34" width="68" height="64" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="4"/>
+      ${ball(60, 68, 16)}
+      <path d="M24 36 L36 22 L84 22 L96 36" fill="none" stroke="#1d4ed8" stroke-width="3.5" stroke-linejoin="round"/>`);
+  }
+  // pos_out
+  return svgWrap('#eff6ff', `
+    <rect x="16" y="38" width="52" height="54" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="3.5"/>
+    ${ball(92, 74, 15)}
+    <path d="M68 54 Q82 40 92 52" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M87 52 L95 54 L94 45" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>`);
+}
+
+function acheArt(emoji, label) {
+  return svgWrap('#fff1f2', `
+    <circle cx="60" cy="60" r="42" fill="#ffe4e6" stroke="#fda4af" stroke-width="3"/>
+    <text x="60" y="74" text-anchor="middle" font-size="50">${emoji}</text>
+    <path d="M84 20 L92 34 L104 28 L94 42 L106 48 L90 48 L88 60 L82 46 L70 46 L82 36 Z" fill="#ef4444" stroke="#fff" stroke-width="2"/>
+    <text x="60" y="110" text-anchor="middle" font-size="13" font-weight="900" fill="#be123c">${label}</text>
+  `);
+}
+
+function emojiScene(bg, emoji, subSvg='', size=64, y=82) {
+  return svgWrap(bg, `${subSvg}<text x="60" y="${y}" text-anchor="middle" font-size="${size}">${emoji}</text>`);
+}
+
+function getArtSvg(artKey) {
+  switch (artKey) {
+    // --- COLORS ---
+    case 'palette':
+      return svgWrap('#fef9c3', `
+        <path d="M62 20 C34 20 16 40 16 63 C16 84 32 100 54 100 C63 100 68 94 68 88 C68 82 72 78 78 78 L88 78 C98 78 105 70 105 60 C105 36 86 20 62 20 Z" fill="#fde68a" stroke="#b45309" stroke-width="3.5"/>
+        <circle cx="40" cy="48" r="9" fill="#ef4444"/>
+        <circle cx="60" cy="36" r="9" fill="#f59e0b"/>
+        <circle cx="80" cy="46" r="9" fill="#22c55e"/>
+        <circle cx="84" cy="64" r="8" fill="#3b82f6"/>
+        <circle cx="40" cy="70" r="9" fill="#a855f7"/>
+        <circle cx="56" cy="84" r="6" fill="#fef9c3" stroke="#b45309" stroke-width="2.5"/>
+      `);
+    case 'color_blue':   return colorCardArt('#3b82f6', '#1d4ed8', '#dbeafe', '#ffffff');
+    case 'color_green':  return colorCardArt('#22c55e', '#15803d', '#dcfce7', '#ffffff');
+    case 'color_yellow': return colorCardArt('#facc15', '#ca8a04', '#fef9c3', '#713f12');
+    case 'color_white':  return colorCardArt('#ffffff', '#94a3b8', '#e2e8f0', '#475569');
+    case 'color_purple': return colorCardArt('#a855f7', '#7e22ce', '#f3e8ff', '#ffffff');
+    case 'color_red':    return colorCardArt('#ef4444', '#b91c1c', '#fee2e2', '#ffffff');
+
+    // --- POSITIONS ---
+    case 'pos_up': case 'pos_mid': case 'pos_down':
+    case 'pos_front': case 'pos_back': case 'pos_in': case 'pos_out':
+      return posArt(artKey);
+
+    // --- TIME & CLOCK ---
+    case 'clock1030':
+      return svgWrap('#eef2ff', `
+        <circle cx="60" cy="56" r="40" fill="#fff" stroke="#4f46e5" stroke-width="5"/>
+        <circle cx="60" cy="56" r="3" fill="#1e293b"/>
+        <text x="60" y="29" text-anchor="middle" font-size="11" font-weight="900" fill="#4f46e5">12</text>
+        <text x="89" y="60" text-anchor="middle" font-size="11" font-weight="900" fill="#4f46e5">3</text>
+        <text x="60" y="90" text-anchor="middle" font-size="11" font-weight="900" fill="#4f46e5">6</text>
+        <text x="31" y="60" text-anchor="middle" font-size="11" font-weight="900" fill="#4f46e5">9</text>
+        <!-- Hour hand at 10:30 (-45 deg from 12 = 315 deg -> pointing 10:30) -->
+        <line x1="60" y1="56" x2="43" y2="41" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+        <!-- Minute hand straight down at 6 -->
+        <line x1="60" y1="56" x2="60" y2="83" stroke="#e11d48" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="34" y="97" width="52" height="17" rx="8" fill="#4f46e5"/>
+        <text x="60" y="110" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">10:30</text>
+      `);
+    case 'now':
+      return svgWrap('#fef3c7', `
+        <circle cx="60" cy="54" r="34" fill="#fff" stroke="#f59e0b" stroke-width="4.5"/>
+        <line x1="60" y1="54" x2="60" y2="33" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+        <line x1="60" y1="54" x2="76" y2="54" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="60" cy="54" r="4" fill="#1e293b"/>
+        <rect x="30" y="94" width="60" height="18" rx="9" fill="#f59e0b"/>
+        <text x="60" y="107" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">NOW!</text>
+      `);
+    case 'morning':
+      return svgWrap('#e0f2fe', `
+        <circle cx="60" cy="70" r="24" fill="#fbbf24" stroke="#f59e0b" stroke-width="3"/>
+        <path d="M60 32 V40 M32 46 L38 52 M88 46 L82 52 M24 70 H32 M88 70 H96" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+        <path d="M6 84 Q40 66 64 80 Q90 66 114 84 L114 114 L6 114 Z" fill="#4ade80"/>
+        <text x="60" y="106" text-anchor="middle" font-size="12" font-weight="900" fill="#14532d">AM ☀️</text>
+      `);
+    case 'noon':
+      return svgWrap('#bae6fd', `
+        <circle cx="60" cy="48" r="22" fill="#facc15" stroke="#ea580c" stroke-width="3.5"/>
+        <path d="M60 14 V22 M60 74 V82 M26 48 H34 M86 48 H94 M36 24 L42 30 M78 66 L84 72 M84 24 L78 30 M42 66 L36 72" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+        <rect x="26" y="92" width="68" height="18" rx="9" fill="#0284c7"/>
+        <text x="60" y="105" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">12:00</text>
+      `);
+    case 'afternoon':
+      return svgWrap('#ffedd5', `
+        <circle cx="80" cy="64" r="22" fill="#fb923c" stroke="#ea580c" stroke-width="3"/>
+        <ellipse cx="44" cy="44" rx="22" ry="12" fill="#fff" opacity="0.9"/>
+        <path d="M6 88 Q60 72 114 88 L114 114 L6 114 Z" fill="#86efac"/>
+        <text x="60" y="107" text-anchor="middle" font-size="12" font-weight="900" fill="#9a3412">PM 🌤️</text>
+      `);
+    case 'night':
+      return svgWrap('#1e1b4b', `
+        <path d="M72 26 A28 28 0 1 0 92 74 A22 22 0 1 1 72 26 Z" fill="#fde047"/>
+        <text x="28" y="42" font-size="16">⭐</text>
+        <text x="86" y="42" font-size="12">✨</text>
+        <text x="34" y="88" font-size="13">✨</text>
+        <text x="82" y="96" font-size="14">⭐</text>
+      `);
+    case 'tomorrow':
+      return svgWrap('#fef3c7', `
+        <rect x="22" y="22" width="76" height="78" rx="14" fill="#fff" stroke="#f59e0b" stroke-width="4"/>
+        <rect x="22" y="22" width="76" height="22" rx="10" fill="#f59e0b"/>
+        <text x="60" y="38" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">NEXT DAY</text>
+        <text x="60" y="76" text-anchor="middle" font-size="28" font-weight="900" fill="#ea580c">+1 ➡</text>
+      `);
+
+    // --- ACHES & BODY ---
+    case 'toothache':  return acheArt('🦷', 'Ouch!');
+    case 'tummyache':  return acheArt('🤢', 'Tummy!');
+    case 'handache':   return acheArt('✋', 'Hand!');
+    case 'legache':    return acheArt('🦵', 'Leg!');
+    case 'whatswrong': return svgWrap('#fef9c3', `
+      <text x="48" y="82" text-anchor="middle" font-size="56">😟</text>
+      <circle cx="90" cy="34" r="18" fill="#ef4444"/>
+      <text x="90" y="42" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">?</text>`);
+    case 'head':   return emojiScene('#ffedd5', '🧒');
+    case 'ear':    return emojiScene('#fce7f3', '👂');
+    case 'mouth':  return emojiScene('#ffe4e6', '👄');
+    case 'nose':   return emojiScene('#fef3c7', '👃');
+    case 'eyes':   return emojiScene('#e0f2fe', '👀');
+    case 'tail':   return svgWrap('#fef3c7', `
+      <text x="48" y="80" text-anchor="middle" font-size="54">🦊</text>
+      <path d="M84 36 Q104 42 96 68" fill="none" stroke="#ea580c" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="95" cy="32" r="9" fill="#ef4444"/>
+      <text x="95" y="36" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">!</text>`);
+
+    // --- FOOD & TASTES ---
+    case 'carrot':     return emojiScene('#ffedd5', '🥕');
+    case 'cucumber':   return emojiScene('#dcfce7', '🥒');
+    case 'onion':      return emojiScene('#f3e8ff', '🧅');
+    case 'potato':     return emojiScene('#fef3c7', '🥔');
+    case 'broccoli':   return emojiScene('#dcfce7', '🥦');
+    case 'tomato':     return emojiScene('#fee2e2', '🍅');
+    case 'watermelon': return emojiScene('#dcfce7', '🍉');
+    case 'dish':       return emojiScene('#fef9c3', '🥗');
+    case 'soup':       return emojiScene('#ffedd5', '🍲');
+    case 'juice':      return emojiScene('#fef3c7', '🧃');
+    case 'yummy':      return emojiScene('#fef9c3', '😋', '<text x="92" y="36" font-size="24">🍕</text>');
+    case 'tastydrink': return emojiScene('#e0f2fe', '🧋', '<text x="90" y="36" font-size="22">😋</text>');
+    case 'sour':       return emojiScene('#fef9c3', '🍋', '<text x="90" y="38" font-size="24">😖</text>');
+    case 'sweet':      return emojiScene('#fce7f3', '🍭', '<text x="90" y="38" font-size="24">🧁</text>');
+    case 'bitter':     return emojiScene('#ecfccb', '☕', '<text x="90" y="38" font-size="24">😫</text>');
+    case 'spicy':      return emojiScene('#fee2e2', '🌶️', '<text x="90" y="38" font-size="24">🔥</text>');
+    case 'salty':      return emojiScene('#f1f5f9', '🧂', '<text x="90" y="38" font-size="24">🥨</text>');
+
+    // --- SPORTS & ROUTINE ---
+    case 'run':      return emojiScene('#e0f2fe', '🏃');
+    case 'soccer':   return emojiScene('#dcfce7', '⚽');
+    case 'skate':    return emojiScene('#e0f2fe', '⛸️');
+    case 'pingpong': return emojiScene('#ffedd5', '🏓');
+    case 'swim':     return emojiScene('#cffafe', '🏊');
+    case 'wakeup':   return emojiScene('#fef9c3', '⏰', '<text x="90" y="36" font-size="24">☀️</text>');
+    case 'bath':     return emojiScene('#e0f2fe', '🛁', '<text x="90" y="36" font-size="24">🫧</text>');
+    case 'goschool': return emojiScene('#fef3c7', '🎒', '<text x="90" y="38" font-size="24">🏫</text>');
+    case 'gohome':   return emojiScene('#dcfce7', '🏡', '<text x="26" y="38" font-size="22">🚶</text>');
+    case 'sleep':    return emojiScene('#e0e7ff', '😴', '<text x="90" y="36" font-size="22">💤</text>');
+
+    // --- ANIMALS, TOYS, ITEMS ---
+    case 'doll':  return emojiScene('#fce7f3', '🎎');
+    case 'teddy': return emojiScene('#fef3c7', '🧸');
+    case 'cat':   return emojiScene('#ffedd5', '🐱');
+    case 'dog':   return emojiScene('#fef3c7', '🐶');
+    case 'bird':  return emojiScene('#e0f2fe', '🐦');
+    case 'book':  return emojiScene('#dbeafe', '📖');
+    case 'pen':   return emojiScene('#fef9c3', '✏️');
+    case 'phone': return emojiScene('#e0e7ff', '☎️');
+
+    // --- VEHICLES ---
+    case 'car':    return emojiScene('#fee2e2', '🚗');
+    case 'subway': return emojiScene('#e0e7ff', '🚇');
+    case 'train':  return emojiScene('#dcfce7', '🚂');
+    case 'ship':   return emojiScene('#cffafe', '🚢');
+    case 'plane':  return emojiScene('#e0f2fe', '✈️');
+
+    // --- PEOPLE, FEELINGS & HOLIDAYS ---
+    case 'like':       return emojiScene('#ffe4e6', '❤️', '<text x="90" y="36" font-size="24">🥰</text>');
+    case 'happy':      return emojiScene('#fef9c3', '😄', '<text x="90" y="36" font-size="22">✨</text>');
+    case 'we':         return emojiScene('#e0f2fe', '👧👦', '', 46, 76);
+    case 'howold':     return svgWrap('#fce7f3', `
+      <text x="60" y="72" text-anchor="middle" font-size="52">🎂</text>
+      <circle cx="92" cy="30" r="16" fill="#ec4899"/>
+      <text x="92" y="37" text-anchor="middle" font-size="20" font-weight="900" fill="#fff">?</text>`);
+    case 'birthday':   return emojiScene('#fce7f3', '🎂', '<text x="90" y="36" font-size="24">🎈</text>');
+    case 'christmas':  return emojiScene('#dcfce7', '🎄', '<text x="90" y="36" font-size="24">🎅</text>');
+    case 'newyear':    return emojiScene('#e0e7ff', '🎆', '<text x="90" y="36" font-size="24">🎉</text>');
+    case 'cny':        return emojiScene('#fee2e2', '🏮', '<text x="90" y="36" font-size="24">🧧</text>');
+    case 'mothersday': return emojiScene('#fce7f3', '💐', '<text x="90" y="36" font-size="24">👩</text>');
+    case 'teacher':    return emojiScene('#fef3c7', '👩‍🏫');
+    case 'welcome':    return emojiScene('#dcfce7', '🤗', '<text x="90" y="36" font-size="24">👋</text>');
+    case 'alittle':    return svgWrap('#f3e8ff', `
+      <text x="60" y="74" text-anchor="middle" font-size="58">🤏</text>
+      <rect x="26" y="94" width="68" height="16" rx="8" fill="#9333ea"/>
+      <text x="60" y="106" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">A LITTLE</text>`);
+    case 'hungry':     return emojiScene('#ffedd5', '🤤', '<text x="90" y="36" font-size="24">🍽️</text>');
+    case 'thirsty':    return emojiScene('#cffafe', '🥵', '<text x="90" y="36" font-size="24">💧</text>');
+    case 'sleepy':     return emojiScene('#e0e7ff', '🥱', '<text x="90" y="36" font-size="24">💤</text>');
+    case 'tired':      return emojiScene('#f1f5f9', '😮‍💨', '<text x="90" y="36" font-size="24">💦</text>');
+
+    // --- PLACES & CITIES ---
+    case 'wantgo':    return emojiScene('#e0f2fe', '🗺️', '<text x="90" y="38" font-size="26">💭</text>');
+    case 'where':     return emojiScene('#fef3c7', '🧭', '<text x="90" y="38" font-size="26">❓</text>');
+    case 'zoo':       return emojiScene('#dcfce7', '🦁', '<text x="90" y="36" font-size="26">🦒</text>');
+    case 'beach':     return emojiScene('#cffafe', '🏖️', '<text x="90" y="36" font-size="24">🌊</text>');
+    case 'market':    return emojiScene('#fef3c7', '🛒', '<text x="90" y="36" font-size="24">🍎</text>');
+    case 'park':      return emojiScene('#dcfce7', '🏞️', '<text x="90" y="36" font-size="24">🌳</text>');
+    case 'amusement': return emojiScene('#fce7f3', '🎡', '<text x="90" y="36" font-size="24">🎢</text>');
+    case 'myhome':    return emojiScene('#ffedd5', '🏠', '<text x="90" y="36" font-size="24">❤️</text>');
+    case 'chschool':
+      return svgWrap('#fee2e2', `
+        <path d="M18 52 L60 22 L102 52 Z" fill="#dc2626"/>
+        <rect x="26" y="52" width="68" height="50" rx="6" fill="#fff" stroke="#dc2626" stroke-width="3.5"/>
+        <text x="60" y="84" text-anchor="middle" font-size="24" font-weight="900" fill="#dc2626">中文</text>
+      `);
+    case 'beijing':
+      return svgWrap('#fee2e2', `
+        <!-- Iconic Tiananmen / Palace roof -->
+        <path d="M22 44 Q60 20 98 44 Z" fill="#f59e0b" stroke="#b45309" stroke-width="2.5"/>
+        <rect x="24" y="44" width="72" height="16" fill="#ef4444"/>
+        <rect x="18" y="60" width="84" height="32" rx="4" fill="#b91c1c"/>
+        <rect x="52" y="72" width="16" height="20" rx="8" fill="#fef2f2"/>
+        <rect x="28" y="76" width="12" height="16" rx="6" fill="#fef2f2"/>
+        <rect x="80" y="76" width="12" height="16" rx="6" fill="#fef2f2"/>
+        <text x="60" y="109" text-anchor="middle" font-size="12" font-weight="900" fill="#991b1b">BEIJING</text>
+      `);
+    case 'shanghai':
+      return svgWrap('#e0e7ff', `
+        <!-- Iconic Oriental Pearl Tower -->
+        <line x1="60" y1="12" x2="60" y2="92" stroke="#ec4899" stroke-width="5"/>
+        <line x1="60" y1="68" x2="40" y2="92" stroke="#db2777" stroke-width="4"/>
+        <line x1="60" y1="68" x2="80" y2="92" stroke="#db2777" stroke-width="4"/>
+        <circle cx="60" cy="30" r="8" fill="#f472b6" stroke="#be185d" stroke-width="2.5"/>
+        <circle cx="60" cy="60" r="14" fill="#ec4899" stroke="#be185d" stroke-width="3"/>
+        <rect x="14" y="90" width="92" height="6" rx="3" fill="#6366f1"/>
+        <text x="60" y="110" text-anchor="middle" font-size="11" font-weight="900" fill="#3730a3">SHANGHAI</text>
+      `);
+    case 'hongkong':
+      return svgWrap('#fce7f3', `
+        <!-- Skyline + Bauhinia flower / harbour -->
+        <rect x="20" y="34" width="18" height="46" rx="3" fill="#6366f1"/>
+        <rect x="44" y="22" width="22" height="58" rx="3" fill="#ec4899"/>
+        <rect x="72" y="40" width="24" height="40" rx="3" fill="#3b82f6"/>
+        <path d="M12 84 Q36 76 60 84 T108 84 L108 96 L12 96 Z" fill="#38bdf8"/>
+        <text x="60" y="110" text-anchor="middle" font-size="11" font-weight="900" fill="#9d174d">HONG KONG</text>
+      `);
+
+    default:
+      return emojiScene('#f1f5f9', '⭐');
+  }
+}
+
+// =========================================================================
+// MANDARIN SPEECH SYNTHESIS (Web Speech API, prefers zh-CN Ting-Ting/普通话)
+// =========================================================================
+let soundEnabled = true;
+let zhVoice = null;
+
+function pickChineseVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  // Prefer zh-CN Mandarin voices (Tingting / Ting-Ting / Google 普通话 / Siri)
+  return (
+    voices.find(v => /zh[-_]?CN/i.test(v.lang) && /ting|siri|google|xiaoxiao|meijia/i.test(v.name)) ||
+    voices.find(v => /zh[-_]?CN/i.test(v.lang)) ||
+    voices.find(v => /^zh/i.test(v.lang)) ||
+    null
+  );
+}
+
+if ('speechSynthesis' in window) {
+  zhVoice = pickChineseVoice();
+  window.speechSynthesis.onvoiceschanged = () => { zhVoice = pickChineseVoice(); };
+}
+
+function speakChinese(text) {
+  if (!soundEnabled || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    if (!zhVoice) zhVoice = pickChineseVoice();
+    if (zhVoice) u.voice = zhVoice;
+    u.rate = 0.82; // Clear, gentle speed for kids
+    u.pitch = 1.05;
+    window.speechSynthesis.speak(u);
+  } catch (_) {}
+}
+
+// =========================================================================
+// WEB AUDIO SFX
+// =========================================================================
+let audioCtx = null;
+function getAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playTone(freq, delay, dur, type='sine', vol=0.12) {
+  const ctx = getAudio(); if (!ctx) return;
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, now);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(now); osc.stop(now + dur + 0.02);
+}
+function sfxFlip()  { playTone(480, 0, 0.07, 'triangle', 0.1); playTone(640, 0.03, 0.06, 'sine', 0.07); }
+function sfxMatch() { playTone(523.25, 0, 0.14, 'triangle', 0.12); playTone(659.25, 0.08, 0.14, 'triangle', 0.12); playTone(783.99, 0.16, 0.22, 'triangle', 0.13); }
+function sfxWrong() { playTone(280, 0, 0.12, 'sine', 0.08); playTone(230, 0.1, 0.14, 'sine', 0.08); }
+function sfxWin()   { [523.25,659.25,783.99,1046.5,783.99,1046.5].forEach((n,i)=>playTone(n, i*0.11, i===5?0.45:0.14, 'triangle', 0.15)); }
+
+// =========================================================================
+// GAME STATE
+// =========================================================================
+let matchMode = 'word-pic'; // 'word-pic', 'word-word', 'hanzi-pinyin'
+let filterMode = 'practice'; // 'practice', 'all', 'known', 'topic'
+let selectedTopic = '';
+let pairCount = 6;
+let playerMode = 1;
+let textDisplay = 'both'; // 'both', 'hanzi', 'pinyin'
+let speakOnFlip = false;
+
+let deck = [];
+let flipped = [];
+let matchedPairs = 0;
+let moves = 0;
+let isLocked = false;
+let isPeeking = false;
+let currentPlayer = 1;
+let scores = { 1: 0, 2: 0 };
+let activePopupWord = null;
+let mismatchTimer = null;
+
+// DOM refs
+const boardEl = document.getElementById('board');
+const statsEl = document.getElementById('stats-area');
+const turnBannerEl = document.getElementById('turn-banner');
+const matchPopup = document.getElementById('match-popup');
+const winModal = document.getElementById('win-modal');
+const studyModal = document.getElementById('study-modal');
+const topicSelect = document.getElementById('topic-select');
+const toastEl = document.getElementById('toast');
+
+function shuffle(a) {
+  const arr = a.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400);
+}
+
+function updateCounts() {
+  const all = getAllWords();
+  const knownCnt = all.filter(w => w.known).length;
+  document.getElementById('cnt-known').textContent = knownCnt;
+  document.getElementById('cnt-practice').textContent = all.length - knownCnt;
+}
+
+function getPool() {
+  const all = getAllWords();
+  if (filterMode === 'topic' && selectedTopic) {
+    return all.filter(w => w.topic === selectedTopic);
+  }
+  if (filterMode === 'practice') {
+    const p = all.filter(w => !w.known);
+    return p.length >= 2 ? p : all;
+  }
+  if (filterMode === 'known') {
+    const k = all.filter(w => w.known);
+    return k.length >= 2 ? k : all;
+  }
+  return all;
+}
+
+function layoutBoard() {
+  const total = deck.length || (pairCount * 2);
+  const actualPairs = total / 2;
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = document.documentElement.clientHeight || window.innerHeight;
+  const isPortrait = vh > vw;
+
+  let cols;
+  if (actualPairs <= 6) {
+    cols = isPortrait && vw < 600 ? 3 : 4;
+  } else if (actualPairs <= 8) {
+    cols = 4;
+  } else {
+    cols = isPortrait && vw < 680 ? 4 : 6;
+  }
+
+  const rows = Math.ceil(total / cols);
+  const gap = vw < 600 ? 8 : 12;
+
+  const headerH = document.querySelector('header').offsetHeight || 66;
+  const ctrlH = document.querySelector('.controls-bar').offsetHeight || 48;
+  const bannerH = playerMode === 2 ? 36 : 0;
+  const wrapW = boardEl.parentElement ? boardEl.parentElement.clientWidth : (vw - 24);
+  const availW = Math.min(wrapW, 1040);
+  const availH = Math.max(280, vh - headerH - ctrlH - bannerH - 54);
+
+  const cardSize = Math.max(66, Math.floor(Math.min(
+    (availW - gap * (cols - 1)) / cols,
+    (availH - gap * (rows - 1)) / rows,
+    actualPairs <= 6 ? 182 : 158
+  )));
+
+  const radius = Math.max(12, Math.min(22, Math.round(cardSize * 0.13)));
+  const hzSize = Math.max(18, Math.round(cardSize * 0.25));
+  const pySize = Math.max(11, Math.round(cardSize * 0.105));
+
+  boardEl.style.setProperty('--gap', `${gap}px`);
+  boardEl.style.setProperty('--card-size', `${cardSize}px`);
+  boardEl.style.setProperty('--radius-card', `${radius}px`);
+  boardEl.style.setProperty('--hz-size', `${hzSize}px`);
+  boardEl.style.setProperty('--py-size', `${pySize}px`);
+  boardEl.style.gridTemplateColumns = `repeat(${cols}, ${cardSize}px)`;
+}
+
+function renderStats() {
+  const actualPairs = deck.length / 2;
+  if (playerMode === 1) {
+    statsEl.innerHTML = `
+      <span class="pill">🃏 ${matchedPairs}/${actualPairs}</span>
+      <span class="pill">👆 ${moves} Moves</span>
+    `;
+    turnBannerEl.className = 'turn-banner';
+  } else {
+    statsEl.innerHTML = `
+      <span class="pill p1 ${currentPlayer===1?'active-turn':''}">🐰 P1: ${scores[1]}</span>
+      <span class="pill p2 ${currentPlayer===2?'active-turn':''}">🐻 P2: ${scores[2]}</span>
+      <span class="pill">🃏 ${matchedPairs}/${actualPairs}</span>
+    `;
+    turnBannerEl.className = `turn-banner show ${currentPlayer===1?'p1':'p2'}`;
+    turnBannerEl.textContent = currentPlayer === 1 ? "🐰 Player 1's Turn!" : "🐻 Player 2's Turn!";
+  }
+}
+
+function startGame() {
+  clearTimeout(mismatchTimer);
+  mismatchTimer = null;
+  matchedPairs = 0;
+  moves = 0;
+  flipped = [];
+  isLocked = false;
+  isPeeking = false;
+  currentPlayer = 1;
+  scores = { 1: 0, 2: 0 };
+  matchPopup.classList.remove('open');
+  winModal.classList.remove('open');
+  stopConfetti();
+  updateCounts();
+
+  const pool = getPool();
+  const actualPairs = Math.min(pairCount, pool.length);
+  const chosen = shuffle(pool).slice(0, actualPairs);
+
+  const rawCards = [];
+  chosen.forEach(word => {
+    if (matchMode === 'word-pic') {
+      rawCards.push({ word, kind: 'word', matched: false });
+      rawCards.push({ word, kind: 'pic',  matched: false });
+    } else if (matchMode === 'hanzi-pinyin') {
+      rawCards.push({ word, kind: 'hanzi-only',  matched: false });
+      rawCards.push({ word, kind: 'pinyin-only', matched: false });
+    } else {
+      rawCards.push({ word, kind: 'word', matched: false });
+      rawCards.push({ word, kind: 'word', matched: false });
+    }
+  });
+  deck = shuffle(rawCards);
+
+  // Dim display picker only in 字↔拼 mode where each card is already split into Hanzi vs Pinyin
+  document.getElementById('display-picker').style.opacity = matchMode === 'hanzi-pinyin' ? '0.45' : '1';
+
+  boardEl.innerHTML = '';
+  deck.forEach((card, idx) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.dataset.index = idx;
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+
+    const lenClass = card.word.hanzi.length >= 4 ? 'len-4' : (card.word.hanzi.length === 3 ? 'len-3' : '');
+    const pyLongClass = card.word.pinyin.length >= 12 ? 'py-long' : '';
+    const backClass = card.kind === 'pic' ? 'card-back-pattern pic-back'
+                    : card.kind === 'pinyin-only' ? 'card-back-pattern py-back'
+                    : 'card-back-pattern';
+    const backEmblem = card.kind === 'pic' ? '🖼️'
+                     : card.kind === 'pinyin-only' ? '拼'
+                     : '字';
+
+    let frontHtml;
+    if (card.kind === 'pic') {
+      frontHtml = `<div class="card-front-pic">
+           ${getArtSvg(card.word.art)}
+           <div class="pic-hint-en">${card.word.en}</div>
+         </div>`;
+    } else {
+      const effectiveMode = card.kind === 'hanzi-only' ? 'hanzi'
+                          : card.kind === 'pinyin-only' ? 'pinyin'
+                          : textDisplay;
+      const modeCls = effectiveMode === 'hanzi' ? 'hanzi-only'
+                    : effectiveMode === 'pinyin' ? 'pinyin-only' : '';
+      const hidePy = effectiveMode === 'hanzi' ? 'hidden' : '';
+      const hideHz = effectiveMode === 'pinyin' ? 'hidden' : '';
+      frontHtml = `<div class="card-front-word ${modeCls}" data-fixed="${card.kind !== 'word' ? effectiveMode : ''}">
+           <div class="pinyin-text ${pyLongClass} ${hidePy}">${card.word.pinyin}</div>
+           <div class="hanzi-text ${lenClass} ${hideHz}">${card.word.hanzi}</div>
+         </div>`;
+    }
+
+    el.innerHTML = `
+      <div class="card-inner">
+        <div class="card-face card-back">
+          <div class="${backClass}">
+            <div class="card-back-emblem">${backEmblem}</div>
+          </div>
+        </div>
+        <div class="card-face card-front">${frontHtml}</div>
+      </div>
+    `;
+    el.addEventListener('click', () => onCardTap(idx, el));
+    boardEl.appendChild(el);
+  });
+
+  renderStats();
+  layoutBoard();
+}
+
+function clearPendingMismatch() {
+  if (mismatchTimer) {
+    clearTimeout(mismatchTimer);
+    mismatchTimer = null;
+    flipped.forEach(({ el }) => el.classList.remove('flipped', 'wrong'));
+    flipped = [];
+    isLocked = false;
+  }
+}
+
+function onCardTap(idx, el) {
+  if (isPeeking) return;
+  const card = deck[idx];
+
+  // Tapping an already matched card replays its Mandarin pronunciation!
+  if (card.matched) {
+    speakChinese(card.word.hanzi);
+    showToast(`🔊 ${card.word.hanzi} (${card.word.pinyin})`);
+    return;
+  }
+
+  if (isLocked && mismatchTimer) {
+    if (flipped.some(f => f.idx === idx)) return;
+    clearPendingMismatch();
+  }
+  if (isLocked) return;
+  if (flipped.some(f => f.idx === idx)) return;
+
+  sfxFlip();
+  el.classList.add('flipped');
+  flipped.push({ idx, card, el });
+
+  if (speakOnFlip && card.kind !== 'pic' && flipped.length === 1) {
+    speakChinese(card.word.hanzi);
+  }
+
+  if (flipped.length === 2) {
+    moves++;
+    const [a, b] = flipped;
+    if (a.card.word.id === b.card.word.id) {
+      // MATCH!
+      a.card.matched = true;
+      b.card.matched = true;
+      matchedPairs++;
+      if (playerMode === 2) scores[currentPlayer]++;
+      isLocked = true;
+
+      setTimeout(() => {
+        a.el.classList.add('matched');
+        b.el.classList.add('matched');
+        sfxMatch();
+        flipped = [];
+        isLocked = false;
+        renderStats();
+        openMatchPopup(a.card.word);
+      }, 280);
+    } else {
+      // MISMATCH
+      isLocked = true;
+      if (playerMode === 2) currentPlayer = currentPlayer === 1 ? 2 : 1;
+      setTimeout(() => {
+        a.el.classList.add('wrong');
+        b.el.classList.add('wrong');
+        sfxWrong();
+      }, 380);
+      mismatchTimer = setTimeout(() => {
+        a.el.classList.remove('flipped', 'wrong');
+        b.el.classList.remove('flipped', 'wrong');
+        flipped = [];
+        isLocked = false;
+        mismatchTimer = null;
+        renderStats();
+      }, 1250);
+    }
+    renderStats();
+  }
+}
+
+// =========================================================================
+// MATCH CELEBRATION POPUP (Pronounces word + shows big picture & pinyin!)
+// =========================================================================
+let autoClosePopup = null;
+function openMatchPopup(word) {
+  activePopupWord = word;
+  document.getElementById('mp-badge').textContent = playerMode === 2
+    ? (currentPlayer === 1 ? '🐰 Player 1 Match! Go Again!' : '🐻 Player 2 Match! Go Again!')
+    : '✨ 配对成功! Match!';
+  document.getElementById('mp-art').innerHTML = getArtSvg(word.art);
+  document.getElementById('mp-pinyin').textContent = word.pinyin;
+  document.getElementById('mp-hanzi').textContent = word.hanzi;
+  document.getElementById('mp-en').textContent = word.en;
+  matchPopup.classList.add('open');
+
+  // Pronounce the Chinese word right after the match chime!
+  setTimeout(() => speakChinese(word.hanzi), 240);
+
+  clearTimeout(autoClosePopup);
+  autoClosePopup = setTimeout(closeMatchPopup, 3200);
+}
+
+function closeMatchPopup() {
+  clearTimeout(autoClosePopup);
+  if (!matchPopup.classList.contains('open')) return;
+  matchPopup.classList.remove('open');
+
+  if (matchedPairs === deck.length / 2) {
+    handleWin();
+  }
+}
+
+document.getElementById('mp-speak').addEventListener('click', (e) => {
+  e.stopPropagation();
+  clearTimeout(autoClosePopup);
+  if (activePopupWord) speakChinese(activePopupWord.hanzi);
+});
+document.getElementById('mp-next').addEventListener('click', closeMatchPopup);
+matchPopup.addEventListener('click', (e) => {
+  if (e.target === matchPopup) closeMatchPopup();
+});
+
+function handleWin() {
+  sfxWin();
+  launchConfetti();
+  const actualPairs = deck.length / 2;
+
+  if (playerMode === 1) {
+    const ratio = moves / actualPairs;
+    const stars = ratio <= 1.7 ? 3 : (ratio <= 2.4 ? 2 : 1);
+    document.getElementById('win-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    document.getElementById('win-title').textContent = '太棒了! Awesome! 🎉';
+    document.getElementById('win-sub').textContent = `You matched all ${actualPairs} Chinese words!`;
+    document.getElementById('win-stats').innerHTML = `
+      <div class="win-stat"><strong>${actualPairs}</strong><span>Words Matched</span></div>
+      <div class="win-stat"><strong>${moves}</strong><span>Moves</span></div>
+    `;
+  } else {
+    document.getElementById('win-stars').textContent = '🏆';
+    document.getElementById('win-title').textContent =
+      scores[1] > scores[2] ? '🐰 Player 1 Wins!' :
+      scores[2] > scores[1] ? '🐻 Player 2 Wins!' : "It's a Tie! 🤝";
+    document.getElementById('win-sub').textContent = 'Great Chinese reading practice!';
+    document.getElementById('win-stats').innerHTML = `
+      <div class="win-stat"><strong>🐰 ${scores[1]}</strong><span>Player 1</span></div>
+      <div class="win-stat"><strong>🐻 ${scores[2]}</strong><span>Player 2</span></div>
+    `;
+  }
+  winModal.classList.add('open');
+}
+
+// =========================================================================
+// 100-WORD STUDY FLASHCARDS MODAL
+// =========================================================================
+let studyFilter = 'all'; // 'all', 'practice', 'known'
+const studyGrid = document.getElementById('study-grid');
+const studyFilterBtn = document.getElementById('study-filter-btn');
+
+function renderStudyGrid() {
+  const all = getAllWords();
+  const list = studyFilter === 'practice' ? all.filter(w => !w.known)
+             : studyFilter === 'known' ? all.filter(w => w.known)
+             : all;
+  studyFilterBtn.textContent =
+    studyFilter === 'all' ? `Showing: All (${list.length})` :
+    studyFilter === 'practice' ? `Showing: ✗ Practice (${list.length})` :
+    `Showing: ✓ Known (${list.length})`;
+
+  studyGrid.innerHTML = '';
+  list.forEach(w => {
+    const tile = document.createElement('div');
+    tile.className = `study-tile ${w.known ? 'known' : ''}`;
+    tile.innerHTML = `
+      <button class="study-mark ${w.known ? 'yes' : 'no'}" title="Toggle known ✓ / practice ✗">${w.known ? '✓' : '✗'}</button>
+      <div class="study-tile-art">${getArtSvg(w.art)}</div>
+      <div class="py">${w.pinyin}</div>
+      <div class="hz">${w.hanzi}</div>
+      <div class="en">${w.en}</div>
+    `;
+    tile.addEventListener('click', (e) => {
+      if (e.target.closest('.study-mark')) {
+        knownMap[w.id] = !knownMap[w.id];
+        saveKnownMap();
+        updateCounts();
+        renderStudyGrid();
+        return;
+      }
+      speakChinese(w.hanzi);
+      showToast(`🔊 ${w.hanzi} • ${w.pinyin}`);
+    });
+    studyGrid.appendChild(tile);
+  });
+}
+
+document.getElementById('btn-study').addEventListener('click', () => {
+  renderStudyGrid();
+  studyModal.classList.add('open');
+});
+document.getElementById('btn-review-matched').addEventListener('click', () => {
+  winModal.classList.remove('open');
+  renderStudyGrid();
+  studyModal.classList.add('open');
+});
+document.getElementById('btn-close-study').addEventListener('click', () => studyModal.classList.remove('open'));
+studyFilterBtn.addEventListener('click', () => {
+  studyFilter = studyFilter === 'all' ? 'practice' : (studyFilter === 'practice' ? 'known' : 'all');
+  renderStudyGrid();
+});
+
+// =========================================================================
+// CONTROLS WIRING
+// =========================================================================
+document.getElementById('btn-restart').addEventListener('click', startGame);
+document.getElementById('btn-play-again').addEventListener('click', startGame);
+
+document.getElementById('btn-peek').addEventListener('click', () => {
+  if (isPeeking || matchedPairs === deck.length / 2) return;
+  clearPendingMismatch();
+  isPeeking = true;
+  showToast('👀 Quick peek!');
+  const cards = boardEl.querySelectorAll('.card:not(.matched)');
+  cards.forEach(c => c.classList.add('peeking'));
+  setTimeout(() => {
+    cards.forEach(c => c.classList.remove('peeking'));
+    isPeeking = false;
+  }, 1700);
+});
+
+document.getElementById('match-mode-picker').addEventListener('click', (e) => {
+  const b = e.target.closest('.seg-btn'); if (!b) return;
+  matchMode = b.dataset.mmode;
+  document.querySelectorAll('#match-mode-picker .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+  startGame();
+});
+
+document.getElementById('filter-picker').addEventListener('click', (e) => {
+  const b = e.target.closest('.seg-btn'); if (!b) return;
+  filterMode = b.dataset.filter;
+  selectedTopic = '';
+  topicSelect.value = '';
+  topicSelect.classList.remove('active');
+  document.querySelectorAll('#filter-picker .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+  startGame();
+});
+
+topicSelect.addEventListener('change', () => {
+  if (topicSelect.value) {
+    filterMode = 'topic';
+    selectedTopic = topicSelect.value;
+    topicSelect.classList.add('active');
+    document.querySelectorAll('#filter-picker .seg-btn').forEach(x => x.classList.remove('active'));
+  } else {
+    filterMode = 'practice';
+    topicSelect.classList.remove('active');
+    document.querySelector('#filter-picker [data-filter="practice"]').classList.add('active');
+  }
+  startGame();
+});
+
+document.getElementById('size-picker').addEventListener('click', (e) => {
+  const b = e.target.closest('.seg-btn'); if (!b) return;
+  pairCount = Number(b.dataset.pairs);
+  document.querySelectorAll('#size-picker .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+  startGame();
+});
+
+document.getElementById('player-picker').addEventListener('click', (e) => {
+  const b = e.target.closest('.seg-btn'); if (!b) return;
+  playerMode = Number(b.dataset.players);
+  document.querySelectorAll('#player-picker .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+  startGame();
+});
+
+function applyTextDisplayLive() {
+  document.querySelectorAll('.card-front-word').forEach(box => {
+    const fixed = box.dataset.fixed;
+    if (fixed) return; // Don't override dedicated Hanzi or Pinyin cards in 字↔拼 mode
+    box.classList.toggle('hanzi-only', textDisplay === 'hanzi');
+    box.classList.toggle('pinyin-only', textDisplay === 'pinyin');
+    box.querySelector('.pinyin-text').classList.toggle('hidden', textDisplay === 'hanzi');
+    box.querySelector('.hanzi-text').classList.toggle('hidden', textDisplay === 'pinyin');
+  });
+}
+
+document.getElementById('display-picker').addEventListener('click', (e) => {
+  const b = e.target.closest('.seg-btn'); if (!b) return;
+  textDisplay = b.dataset.display;
+  document.querySelectorAll('#display-picker .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+  applyTextDisplayLive();
+});
+
+const btnSpeakFlip = document.getElementById('btn-speak-flip');
+btnSpeakFlip.addEventListener('click', () => {
+  speakOnFlip = !speakOnFlip;
+  btnSpeakFlip.classList.toggle('on', speakOnFlip);
+  showToast(speakOnFlip ? '🗣️ Reads Chinese aloud on flip' : '🔇 Pronounces on match only');
+});
+
+const btnSound = document.getElementById('btn-sound');
+btnSound.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+});
+
+window.addEventListener('resize', layoutBoard);
+
+// =========================================================================
+// CONFETTI
+// =========================================================================
+const confCanvas = document.getElementById('confetti-canvas');
+const confCtx = confCanvas.getContext('2d');
+let confPieces = [], confRaf = null;
+function launchConfetti() {
+  confCanvas.width = window.innerWidth;
+  confCanvas.height = window.innerHeight;
+  const cols = ['#ff5d7d','#facc15','#38bdf8','#34d399','#a855f7','#fb923c'];
+  confPieces = Array.from({length: 120}, () => ({
+    x: Math.random()*confCanvas.width, y: -20 - Math.random()*confCanvas.height*0.5,
+    w: 7+Math.random()*7, h: 5+Math.random()*6,
+    vx: (Math.random()-0.5)*4, vy: 2.5+Math.random()*4,
+    rot: Math.random()*6.28, vr: (Math.random()-0.5)*0.2,
+    color: cols[Math.floor(Math.random()*cols.length)]
+  }));
+  (function tick() {
+    confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+    let alive = false;
+    confPieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vy += 0.04;
+      if (p.y < confCanvas.height + 30) alive = true;
+      confCtx.save(); confCtx.translate(p.x, p.y); confCtx.rotate(p.rot);
+      confCtx.fillStyle = p.color; confCtx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      confCtx.restore();
+    });
+    if (alive) confRaf = requestAnimationFrame(tick);
+  })();
+}
+function stopConfetti() {
+  if (confRaf) cancelAnimationFrame(confRaf);
+  confRaf = null;
+  confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+}
+
+// Start!
+startGame();
+</script>
+</body>
+</html>
