@@ -462,7 +462,9 @@
     background: #fff;
     border-radius: 30px;
     padding: 22px 26px 20px;
-    max-width: 340px; width: 100%;
+    max-width: 360px; width: 100%;
+    max-height: 92dvh;
+    overflow-y: auto;
     text-align: center;
     box-shadow: 0 24px 60px rgba(30, 41, 59, 0.28);
     border: 5px solid #fde68a;
@@ -494,7 +496,84 @@
     font-size: 2.8rem; font-weight: 700; color: #0f172a; line-height: 1.18; margin-bottom: 4px;
   }
   .match-en {
-    font-size: 1rem; font-weight: 700; color: var(--muted); margin-bottom: 14px;
+    font-size: 1rem; font-weight: 700; color: var(--muted); margin-bottom: 12px;
+  }
+  .pronounce-box {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-align: left;
+    padding: 10px 13px;
+    margin-bottom: 14px;
+    border-radius: 18px;
+    background: #eef2ff;
+    border: 2px solid #a5b4fc;
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease, transform 0.14s ease;
+  }
+  .pronounce-box:active { transform: scale(0.98); }
+  .pronounce-box.hidden { display: none; }
+  .pronounce-box.speaking-hint {
+    background: #e0f2fe;
+    border-color: #7dd3fc;
+  }
+  .pronounce-box.idle {
+    background: #fffbeb;
+    border-color: #fcd34d;
+  }
+  .pronounce-box.unsupported {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    cursor: default;
+  }
+  .pronounce-box.success {
+    background: #ecfdf5;
+    border-color: #34d399;
+    cursor: default;
+  }
+  .mic-orb {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: grid; place-items: center;
+    font-size: 1.25rem;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
+  }
+  .pronounce-box.listening .mic-orb {
+    animation: micPulse 1.35s ease-in-out infinite;
+  }
+  .pronounce-box.speaking-hint .mic-orb {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+  }
+  .pronounce-box.idle .mic-orb {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
+  }
+  .pronounce-box.unsupported .mic-orb {
+    background: #94a3b8;
+    box-shadow: none;
+  }
+  .pronounce-box.success .mic-orb {
+    background: linear-gradient(135deg, #34d399, #10b981);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    animation: popIn 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+  .pronounce-copy { min-width: 0; flex: 1; }
+  .pronounce-prompt {
+    font-size: 0.9rem; font-weight: 900; color: var(--ink); line-height: 1.22;
+  }
+  .pronounce-box.success .pronounce-prompt { color: #047857; }
+  .pronounce-heard {
+    font-size: 0.78rem; font-weight: 700; color: var(--muted);
+    margin-top: 2px; line-height: 1.25;
+    word-break: break-word;
+  }
+  @keyframes micPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.45); transform: scale(1); }
+    50% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); transform: scale(1.06); }
   }
   .match-btns { display: flex; justify-content: center; gap: 10px; }
 
@@ -671,6 +750,7 @@
       <button class="seg-btn" data-display="pinyin">仅拼音 Pinyin</button>
     </div>
     <button class="toggle-chip" id="btn-speak-flip" title="Also speak Chinese word when flipping a word card">🗣️ Read on Flip</button>
+    <button class="toggle-chip on" id="btn-pronounce-gate" title="Keep the match summary open until you pronounce the Chinese word">🎤 Say to Continue</button>
   </div>
 
   <div class="turn-banner" id="turn-banner"></div>
@@ -690,8 +770,15 @@
     <div class="match-pinyin" id="mp-pinyin"></div>
     <div class="match-hanzi" id="mp-hanzi"></div>
     <div class="match-en" id="mp-en"></div>
+    <div class="pronounce-box hidden" id="mp-pronounce" role="button" tabindex="0" title="Tap to start or retry microphone">
+      <div class="mic-orb" id="mp-mic-orb">🎤</div>
+      <div class="pronounce-copy">
+        <div class="pronounce-prompt" id="mp-prompt">Say it aloud!</div>
+        <div class="pronounce-heard" id="mp-heard">Listening...</div>
+      </div>
+    </div>
     <div class="match-btns">
-      <button class="btn btn-study" id="mp-speak">🔊 Listen Again</button>
+      <button class="btn btn-study" id="mp-speak">🔊 Listen</button>
       <button class="btn btn-primary" id="mp-next">Continue ▶</button>
     </div>
   </div>
@@ -1080,8 +1167,20 @@ if ('speechSynthesis' in window) {
   window.speechSynthesis.onvoiceschanged = () => { zhVoice = pickChineseVoice(); };
 }
 
-function speakChinese(text) {
-  if (!soundEnabled || !('speechSynthesis' in window)) return;
+function speakChinese(text, onFinished) {
+  let doneCalled = false;
+  let fallbackTimer = null;
+  const finish = () => {
+    if (doneCalled) return;
+    doneCalled = true;
+    clearTimeout(fallbackTimer);
+    if (typeof onFinished === 'function') onFinished();
+  };
+
+  if (!soundEnabled || !('speechSynthesis' in window)) {
+    finish();
+    return;
+  }
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -1090,8 +1189,15 @@ function speakChinese(text) {
     if (zhVoice) u.voice = zhVoice;
     u.rate = 0.82; // Clear, gentle speed for kids
     u.pitch = 1.05;
+    if (typeof onFinished === 'function') {
+      u.onend = finish;
+      u.onerror = finish;
+      fallbackTimer = setTimeout(finish, Math.max(1700, text.length * 650 + 900));
+    }
     window.speechSynthesis.speak(u);
-  } catch (_) {}
+  } catch (_) {
+    finish();
+  }
 }
 
 // =========================================================================
@@ -1120,6 +1226,7 @@ function playTone(freq, delay, dur, type='sine', vol=0.12) {
 }
 function sfxFlip()  { playTone(480, 0, 0.07, 'triangle', 0.1); playTone(640, 0.03, 0.06, 'sine', 0.07); }
 function sfxMatch() { playTone(523.25, 0, 0.14, 'triangle', 0.12); playTone(659.25, 0.08, 0.14, 'triangle', 0.12); playTone(783.99, 0.16, 0.22, 'triangle', 0.13); }
+function sfxPronounceOk() { playTone(659.25, 0, 0.11, 'triangle', 0.13); playTone(880, 0.08, 0.12, 'triangle', 0.13); playTone(1046.5, 0.16, 0.24, 'triangle', 0.14); }
 function sfxWrong() { playTone(280, 0, 0.12, 'sine', 0.08); playTone(230, 0.1, 0.14, 'sine', 0.08); }
 function sfxWin()   { [523.25,659.25,783.99,1046.5,783.99,1046.5].forEach((n,i)=>playTone(n, i*0.11, i===5?0.45:0.14, 'triangle', 0.15)); }
 
@@ -1133,6 +1240,295 @@ let pairCount = 6;
 let playerMode = 1;
 let textDisplay = 'both'; // 'both', 'hanzi', 'pinyin'
 let speakOnFlip = false;
+
+// Pronunciation gate ("Say to Continue") state
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const PRONOUNCE_STORAGE_KEY = 'chinese_100words_pronounce_gate_v1';
+let pronounceToContinue = true;
+try {
+  const savedGate = localStorage.getItem(PRONOUNCE_STORAGE_KEY);
+  if (savedGate !== null) pronounceToContinue = savedGate === '1';
+} catch (_) {}
+
+// Traditional -> Simplified character map for ASR output normalization
+const TRAD_TO_SIMP = {
+  '顏':'颜','藍':'蓝','綠':'绿','黃':'黄','紅':'红','歡':'欢','蘿':'萝','蔔':'卜',
+  '蔥':'葱','蘭':'兰','腳':'脚','愛':'爱','遊':'游','裡':'里','裏':'里','後':'后',
+  '麵':'面','貓':'猫','書':'书','筆':'笔','鳥':'鸟','頭':'头','車':'车','鐵':'铁',
+  '輪':'轮','飛':'飞','機':'机','們':'们','幾':'几','歲':'岁','樂':'乐','聖':'圣',
+  '誕':'诞','節':'节','親':'亲','現':'现','點':'点','學':'学','覺':'觉','電':'电',
+  '話':'话','麼':'么','湯':'汤','餓':'饿','園':'园','邊':'边','來':'来','師':'师',
+  '兒':'儿','鹹':'咸','買':'买','賣':'卖','氣':'气','馬':'马','魚':'鱼','雞':'鸡',
+  '鴨':'鸭','熱':'热','對':'对','說':'说','時':'时','間':'间','開':'开','關':'关',
+  '門':'门','東':'东','長':'长','見':'见','進':'进','還':'还','這':'这','個':'个',
+  '為':'为','與':'与','國':'国','華':'华','語':'语','聽':'听','寫':'写','讀':'读',
+  '認':'认','識':'识','給':'给','讓':'让','請':'请','謝':'谢','過':'过','遠':'远',
+  '體':'体','動':'动','鐘':'钟','鏡':'镜','藥':'药','飯':'饭','餅':'饼','餃':'饺',
+  '館':'馆','場':'场','廳':'厅','區':'区','號':'号'
+};
+
+// Natural ASR alternatives for specific words (numerals, erhua, 痛/疼, etc.)
+const WORD_ALIASES = {
+  '十点半': ['10点半', '10:30', '10点30', '十点30', '十点三十分', '10点30分'],
+  '有点儿': ['有点', '有一点', '有一点儿', '有点二', '有点耳'],
+  '西兰花': ['西蓝花'],
+  '牙疼': ['牙痛'],
+  '肚子疼': ['肚子痛'],
+  '手疼': ['手痛'],
+  '腿疼': ['腿痛'],
+  '怎么了': ['怎么啦', '怎么呢', '怎么咯']
+};
+
+// Compact Mandarin homophone lookup for all 131 syllables in BASE_WORDS (+ er)
+const SYLLABLE_CHARS = {
+  ba: '巴八吧拔把爸罢霸坝疤芭叭芭笆靶跋',
+  bai: '白百柏摆败拜拜掰呗佰伯',
+  ban: '半办班般搬板版扮伴拌斑扳颁瓣绊',
+  bei: '北背杯悲碑贝备倍被辈卑辈狈焙惫',
+  bi: '笔比鼻必闭币毕壁臂避秘彼碧逼蔽毙弊庇鼻',
+  bian: '边编扁便变遍辨辩鞭贬编蝙匾',
+  bing: '冰兵饼并病柄秉禀摒',
+  bo: '波拨播剥玻博伯勃泊驳脖搏膊薄菠卜钵',
+  bu: '不布步部补捕堡怖哺卜埠簿',
+  cai: '菜才材财猜踩采彩蔡裁睬',
+  chao: '超抄吵炒朝潮嘲巢钞绰',
+  che: '车扯彻撤澈掣',
+  chi: '吃池迟持匙尺齿斥赤翅痴驰侈耻炽',
+  chuan: '船穿川传喘串椽舛',
+  chuang: '床窗创闯疮幢',
+  chun: '春纯唇醇蠢椿淳',
+  cong: '葱匆聪从丛囱匆淙琮',
+  da: '打大达答搭瘩嗒哒沓',
+  dan: '诞但旦蛋担单丹胆弹淡氮耽丹诞惮',
+  di: '地弟第低底抵滴堤敌迪笛帝递缔蒂涤',
+  dian: '点电店垫典颠碘殿奠惦淀靛佃',
+  dong: '动东冬懂洞冻董栋咚侗',
+  dou: '豆斗都抖陡兜逗窦痘',
+  du: '肚度独读毒堵赌杜渡镀督都嘟渎',
+  duo: '朵多夺躲堕舵剁度哆踱跺',
+  e: '饿恶额鹅哦呃俄阿娥蛾讹遏鄂鳄',
+  er: '耳儿二而尔饵贰迩',
+  fei: '飞非肥费废肺啡菲匪沸诽吠',
+  gang: '港刚钢缸岗纲杠冈肛',
+  gong: '公工功攻宫恭供共贡弓躬龚巩拱',
+  gou: '狗够购勾沟构钩垢苟枸',
+  gua: '瓜刮寡挂褂卦呱剐',
+  guo: '果国过锅郭裹帼聒',
+  hai: '海孩还害骇咳嗨亥骸',
+  hao: '好号豪毫耗浩昊嚎皓蒿',
+  he: '喝河合和核荷盒何贺赫鹤禾吓呵涸',
+  hong: '红洪宏虹轰哄烘鸿弘弘',
+  hou: '后候厚猴喉吼侯逅',
+  hu: '胡湖糊壶呼乎忽狐弧护互户虎沪呼唬琥',
+  hua: '花华滑画化话划哗桦豁',
+  huan: '欢还换环患唤缓幻焕痪浣桓',
+  huang: '黄皇慌晃荒谎簧凰煌蝗磺',
+  hui: '回会汇慧惠灰挥辉毁悔绘贿晦徽恢',
+  huo: '火货活伙获或惑霍豁祸夥',
+  ji: '机鸡击级极急集及吉即既计记纪季寄际技剂济继挤几己给脊肌积基激绩绩迹寄寂',
+  jia: '家加佳嘉假价架驾嫁夹甲贾颊稼枷',
+  jian: '间见件建健剑箭尖坚监兼艰肩简减捡检剪碱拣荐渐溅践鉴键舰箭煎',
+  jiao: '觉叫教交郊娇骄胶焦浇椒焦角脚饺搅缴较校轿窖酵',
+  jie: '节结姐借接街皆阶揭杰洁捷截竭解界介戒届诫芥',
+  jin: '今金斤津巾紧锦仅尽进近禁劲晋浸烬谨瑾',
+  jing: '京精经景静境镜睛惊晶净竞敬竟警井颈径劲茎鲸',
+  ju: '具聚剧距巨拒句据锯居车拘驹局菊橘举矩沮',
+  ke: '渴可科棵颗课客克刻咳壳苛柯磕坷恪嗑',
+  ku: '苦库裤酷哭枯窟骷',
+  kuai: '快块筷会会计脍',
+  kun: '困昆捆坤扩括坤琨',
+  la: '辣拉啦蜡腊落垃喇邋',
+  lai: '来莱赖睐徕',
+  lan: '蓝兰懒烂拦栏篮览揽缆澜榄',
+  lao: '老劳牢捞涝佬姥烙酪',
+  le: '乐了勒肋叻',
+  lei: '累类泪雷蕾勒垒磊肋儡',
+  li: '里理礼李力立历丽利例励厉粒璃梨离黎厘狸礼里隶栗砾',
+  lun: '轮论伦沦仑抡',
+  luo: '萝罗逻锣螺骡落洛络骆裸摞',
+  lv: '绿滤律旅履屡铝驴缕氯',
+  mao: '猫毛帽茂矛茅锚冒贸貌卯铆',
+  me: '么嘛吗摩摸',
+  men: '们门闷焖扪',
+  mian: '面免棉眠绵勉缅冕娩',
+  ming: '明名鸣命铭冥茗溟',
+  mu: '母木目牧幕墓募慕暮姆亩穆',
+  na: '哪那拿纳呐钠娜捺',
+  nian: '年念粘黏碾捻撵',
+  niao: '鸟尿袅溺',
+  pang: '乓旁胖庞傍螃膀',
+  pao: '跑泡炮抛刨袍咆疱',
+  ping: '乒平评苹瓶屏凭坪萍坪',
+  qi: '起气七期奇骑棋齐旗其企启弃汽器泣契栖欺漆妻凄戚七',
+  qian: '前钱千浅潜签铅谦迁牵欠歉纤遣谴嵌',
+  qin: '亲勤琴禽秦芹侵钦寝沁揿',
+  qing: '青清轻倾氢情晴晴请庆亲倾顷擎',
+  qiu: '球求秋丘邱囚酋蚯',
+  qu: '去取区驱趋曲屈躯渠娶趣屈蛆',
+  ri: '日热入',
+  se: '色涩瑟塞啬',
+  shang: '上尚商伤赏晌墒裳',
+  shen: '身深申伸神审沈婶甚慎肾渗森',
+  sheng: '生声升省圣胜盛剩绳牲甥',
+  shi: '十实时间石食柿是事士室视试式世市师狮诗施失湿适示势释逝誓识拾使始史驶矢屎',
+  shou: '手首受守瘦兽收熟寿授售狩',
+  shu: '书输叔舒梳蔬殊枢淑树数熟鼠属术述竖署薯暑曙抒',
+  shui: '睡水税谁',
+  suan: '酸算蒜',
+  sui: '岁碎随虽遂穗髓隧',
+  tang: '汤糖堂躺烫唐趟涛膛淌倘棠',
+  teng: '疼腾藤誊痛',
+  ti: '踢提体替梯题蹄啼剔屉剃涕惕',
+  tian: '甜田填天添舔恬腆',
+  tie: '铁贴帖帖',
+  tou: '头投偷透骰',
+  tu: '土吐途图徒涂屠突秃兔凸',
+  tui: '腿推退蜕颓褪',
+  wa: '娃哇挖瓦洼袜蛙',
+  wai: '外歪崴',
+  wan: '晚完玩碗万湾弯顽丸挽惋婉宛腕蔓',
+  wei: '尾为微委未围伟卫位味胃畏喂威危唯维违伪纬慰谓萎',
+  wen: '文问闻温稳吻蚊纹瘟紊',
+  wo: '我沃握窝蜗卧涡喔',
+  wu: '午五舞武物无吴吾误悟雾务恶乌污屋巫诬侮捂坞戊',
+  xi: '西戏洗溪喜细习席袭吸稀息惜悉熄膝夕昔析希西系锡熙曦',
+  xia: '下夏吓虾瞎峡狭侠霞暇辖匣遐',
+  xian: '现县线先献咸闲贤弦嫌鲜显险限宪陷馅仙纤掀衔',
+  xiang: '香相箱乡想向像象项巷响享详祥翔降橡',
+  xiao: '小校笑效消肖晓销宵霄萧削孝啸哮嚣',
+  xin: '新心辛欣信薪芯锌馨寻',
+  xiong: '熊雄兄胸凶匈汹',
+  xue: '学雪血削穴靴薛',
+  ya: '牙压亚呀芽雅鸭押鸦哑崖涯衙',
+  yan: '颜延言眼演严烟淹盐研岩沿炎燕验艳厌宴咽谚焰彦砚',
+  yang: '洋阳杨羊养氧痒样央殃秧扬仰映',
+  yin: '音因阴殷银吟引饮隐印荫姻瘾',
+  ying: '迎影应硬英鹰婴樱营盈莹蝇赢映',
+  yong: '泳用永优邮由有勇涌拥庸雍踊咏',
+  you: '游油有由友右又幼诱优忧悠犹邮幽尤佑釉',
+  yuan: '园原员圆缘源远院愿元怨冤渊鸳猿垣援',
+  zai: '在再载灾栽宰仔崽',
+  zao: '澡早枣造灶噪燥躁遭糟凿皂',
+  zen: '怎',
+  zhi: '汁之知只芝枝织支肢脂直值职植殖止旨址纸指至志致治制质置智秩掷稚炙',
+  zhong: '中钟忠终种重众肿仲衷',
+  zi: '子字自紫姿资滋咨兹仔籽姊渍',
+  zu: '足族租祖阻组卒诅',
+  zui: '嘴最罪醉'
+};
+
+const CHAR_TO_SYLLABLES = new Map();
+Object.keys(SYLLABLE_CHARS).forEach(syl => {
+  for (const ch of SYLLABLE_CHARS[syl]) {
+    if (!CHAR_TO_SYLLABLES.has(ch)) CHAR_TO_SYLLABLES.set(ch, []);
+    const arr = CHAR_TO_SYLLABLES.get(ch);
+    if (!arr.includes(syl)) arr.push(syl);
+  }
+});
+
+function stripPinyinTones(py) {
+  return py
+    .replace(/[üǖǘǚǜ]/g, 'v')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function normalizeSpokenChinese(str) {
+  let out = '';
+  const cleaned = String(str || '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[\s，。！？、,.!?;；:"'“”‘’()（）\-—~·]/g, '')
+    .toLowerCase();
+  for (const ch of cleaned) {
+    out += TRAD_TO_SIMP[ch] || ch;
+  }
+  return out;
+}
+
+function looseSyllable(s) {
+  // Gently fold common Mandarin ASR / kid pronunciation confusions on multi-char words
+  return s
+    .replace(/^zh/, 'z')
+    .replace(/^ch/, 'c')
+    .replace(/^sh/, 's')
+    .replace(/ing$/, 'in')
+    .replace(/eng$/, 'en');
+}
+
+function getTargetSyllables(word) {
+  return stripPinyinTones(word.pinyin)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(s => (s === 'dianr' ? 'dian' : s));
+}
+
+function matchesPronunciation(rawTranscript, word) {
+  if (!rawTranscript || !word) return false;
+  const norm = normalizeSpokenChinese(rawTranscript);
+  if (!norm) return false;
+
+  const targetHanzi = normalizeSpokenChinese(word.hanzi);
+  if (norm.includes(targetHanzi)) return true;
+
+  // Check explicit aliases (e.g. 10点半 / 10:30 / 有点 / 牙痛 / 西蓝花)
+  const aliases = WORD_ALIASES[word.hanzi] || [];
+  for (const alias of aliases) {
+    if (norm.includes(normalizeSpokenChinese(alias))) return true;
+  }
+
+  // Convert spoken Chinese characters to candidate syllable sets
+  const spokenSets = [...norm].map(ch => CHAR_TO_SYLLABLES.get(ch) || null);
+  const targetSyls = getTargetSyllables(word);
+  const m = targetSyls.length;
+  if (m === 0) return false;
+
+  // 1) Exact consecutive syllable match (tone-agnostic homophones)
+  if (spokenSets.length >= m) {
+    for (let i = 0; i <= spokenSets.length - m; i++) {
+      let ok = true;
+      for (let j = 0; j < m; j++) {
+        const cand = spokenSets[i + j];
+        if (!cand || !cand.includes(targetSyls[j])) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+  }
+
+  // 2) For 2+ syllable words: gentle in/ing & en/eng match (e.g. 眼睛/严禁, 欢迎来/欢饮来)
+  if (m >= 2 && spokenSets.length >= m) {
+    const looseTarget = targetSyls.map(looseSyllable);
+    for (let i = 0; i <= spokenSets.length - m; i++) {
+      let ok = true;
+      for (let j = 0; j < m; j++) {
+        const cand = spokenSets[i + j];
+        if (!cand || !cand.some(c => looseSyllable(c) === looseTarget[j])) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+  }
+
+  // 3) For 4-syllable words (e.g. 打乒乓球, 中文学校): allow 3 of 4 syllables in order
+  if (m >= 4 && spokenSets.length >= 3) {
+    const looseTarget = targetSyls.map(looseSyllable);
+    let ti = 0;
+    let matched = 0;
+    for (let si = 0; si < spokenSets.length && ti < m; si++) {
+      const cand = spokenSets[si];
+      if (!cand) continue;
+      for (let look = ti; look < m; look++) {
+        if (cand.some(c => looseSyllable(c) === looseTarget[look])) {
+          matched++;
+          ti = look + 1;
+          break;
+        }
+      }
+    }
+    if (matched >= m - 1) return true;
+  }
+
+  return false;
+}
 
 let deck = [];
 let flipped = [];
@@ -1259,6 +1655,7 @@ function renderStats() {
 }
 
 function startGame() {
+  stopPronounceSession();
   clearTimeout(mismatchTimer);
   mismatchTimer = null;
   matchedPairs = 0;
@@ -1268,6 +1665,7 @@ function startGame() {
   isPeeking = false;
   currentPlayer = 1;
   scores = { 1: 0, 2: 0 };
+  activePopupWord = null;
   matchPopup.classList.remove('open');
   winModal.classList.remove('open');
   stopConfetti();
@@ -1429,11 +1827,221 @@ function onCardTap(idx, el) {
 }
 
 // =========================================================================
-// MATCH CELEBRATION POPUP (Pronounces word + shows big picture & pinyin!)
+// MATCH CELEBRATION POPUP + MANDARIN PRONUNCIATION CHECK
 // =========================================================================
 let autoClosePopup = null;
+let recognition = null;
+let listenSessionId = 0;
+let pronounceSucceeded = false;
+let isPausedForTTS = false;
+let listenStartTimer = null;
+let listenRestartTimer = null;
+let ttsResumeTimer = null;
+let successCloseTimer = null;
+let lastListenStartMs = 0;
+let rapidEndCount = 0;
+
+const mpPronounceEl = document.getElementById('mp-pronounce');
+const mpMicOrbEl = document.getElementById('mp-mic-orb');
+const mpPromptEl = document.getElementById('mp-prompt');
+const mpHeardEl = document.getElementById('mp-heard');
+const mpSpeakBtn = document.getElementById('mp-speak');
+const mpNextBtn = document.getElementById('mp-next');
+
+function setPronounceUI(state, orb, prompt, heard) {
+  mpPronounceEl.className = `pronounce-box ${state}`;
+  if (orb !== undefined) mpMicOrbEl.textContent = orb;
+  if (prompt !== undefined) mpPromptEl.textContent = prompt;
+  if (heard !== undefined) mpHeardEl.textContent = heard;
+}
+
+function abortActiveRecognition() {
+  if (!recognition) return;
+  const old = recognition;
+  recognition = null;
+  old.onstart = null;
+  old.onresult = null;
+  old.onerror = null;
+  old.onend = null;
+  try { old.abort(); } catch (_) {}
+}
+
+function stopPronounceSession() {
+  listenSessionId++;
+  clearTimeout(autoClosePopup);
+  clearTimeout(listenStartTimer);
+  clearTimeout(listenRestartTimer);
+  clearTimeout(ttsResumeTimer);
+  clearTimeout(successCloseTimer);
+  autoClosePopup = listenStartTimer = listenRestartTimer = ttsResumeTimer = successCloseTimer = null;
+  isPausedForTTS = false;
+  rapidEndCount = 0;
+  abortActiveRecognition();
+}
+
+function onPronounceSuccess(word, sessionId) {
+  if (sessionId !== listenSessionId || pronounceSucceeded) return;
+  pronounceSucceeded = true;
+  clearTimeout(listenRestartTimer);
+  clearTimeout(listenStartTimer);
+  abortActiveRecognition();
+
+  sfxPronounceOk();
+  setPronounceUI('success', '✅', '太棒了! Great pronunciation!', `${word.hanzi} • ${word.pinyin}`);
+  mpNextBtn.textContent = 'Continue ▶';
+  mpNextBtn.className = 'btn btn-primary';
+
+  successCloseTimer = setTimeout(() => {
+    if (sessionId === listenSessionId) closeMatchPopup();
+  }, 950);
+}
+
+function startListeningForWord(word, sessionId, fromUserGesture = false, keepHeardMsg = null) {
+  if (sessionId !== listenSessionId || !activePopupWord || pronounceSucceeded || isPausedForTTS) return;
+
+  if (!SpeechRec) {
+    setPronounceUI(
+      'unsupported',
+      '🗣️',
+      `Say "${word.hanzi}" aloud!`,
+      'Voice check needs Chrome, Edge, or Safari — tap Continue when done.'
+    );
+    mpNextBtn.textContent = 'Continue ▶';
+    mpNextBtn.className = 'btn btn-primary';
+    return;
+  }
+
+  abortActiveRecognition();
+  const rec = new SpeechRec();
+  rec.lang = 'zh-CN';
+  rec.continuous = false;
+  rec.interimResults = true;
+  rec.maxAlternatives = 5;
+  recognition = rec;
+
+  let lastWrongText = '';
+
+  rec.onstart = () => {
+    if (sessionId !== listenSessionId || recognition !== rec) return;
+    lastListenStartMs = Date.now();
+    setPronounceUI(
+      'listening',
+      '🎤',
+      `Say "${word.hanzi}" aloud!`,
+      keepHeardMsg || 'Listening... 请说中文'
+    );
+  };
+
+  rec.onresult = (event) => {
+    if (sessionId !== listenSessionId || pronounceSucceeded || isPausedForTTS) return;
+    rapidEndCount = 0;
+
+    let fullTranscript = '';
+    let latestTranscript = '';
+    let isLatestFinal = false;
+
+    for (let i = 0; i < event.results.length; i++) {
+      const res = event.results[i];
+      if (res[0] && res[0].transcript) {
+        fullTranscript += res[0].transcript;
+      }
+      for (let a = 0; a < res.length; a++) {
+        const alt = res[a].transcript;
+        if (matchesPronunciation(alt, word)) {
+          onPronounceSuccess(word, sessionId);
+          return;
+        }
+      }
+      if (i >= event.resultIndex && res[0] && res[0].transcript) {
+        latestTranscript = res[0].transcript.trim();
+        isLatestFinal = res.isFinal;
+      }
+    }
+
+    if (fullTranscript && matchesPronunciation(fullTranscript, word)) {
+      onPronounceSuccess(word, sessionId);
+      return;
+    }
+
+    const displayHeard = latestTranscript || fullTranscript.trim();
+    if (displayHeard) {
+      if (isLatestFinal) {
+        lastWrongText = `Heard "${displayHeard}" — try again! 🎤`;
+        mpHeardEl.textContent = lastWrongText;
+      } else {
+        mpHeardEl.textContent = `Hearing: "${displayHeard}"...`;
+      }
+    }
+  };
+
+  rec.onerror = (event) => {
+    if (sessionId !== listenSessionId || pronounceSucceeded) return;
+    const err = event.error;
+    if (err === 'aborted') return;
+
+    if (err === 'no-speech') {
+      lastWrongText = `Didn't catch that — say "${word.hanzi}" 🎤`;
+      mpHeardEl.textContent = lastWrongText;
+      return;
+    }
+
+    if (err === 'not-allowed' || err === 'service-not-allowed') {
+      recognition = null;
+      if (!fromUserGesture) {
+        setPronounceUI('idle', '🎤', 'Tap here to enable mic', `Allow microphone to check "${word.hanzi}"`);
+      } else {
+        setPronounceUI('unsupported', '🔒', 'Microphone blocked', 'Allow mic in browser settings, or say it & tap Skip ▶');
+      }
+      return;
+    }
+
+    if (err === 'audio-capture') {
+      recognition = null;
+      setPronounceUI('unsupported', '🎙️', 'No microphone found', 'Check your mic, or say it aloud & tap Skip ▶');
+      return;
+    }
+
+    if (err === 'network') {
+      recognition = null;
+      setPronounceUI('idle', '📡', 'Voice check needs internet', 'Tap to retry, or say it aloud & tap Skip ▶');
+    }
+  };
+
+  rec.onend = () => {
+    if (sessionId !== listenSessionId || pronounceSucceeded || isPausedForTTS) return;
+    if (recognition !== rec) return;
+    recognition = null;
+
+    if (Date.now() - lastListenStartMs < 250) {
+      rapidEndCount++;
+    } else {
+      rapidEndCount = 0;
+    }
+
+    if (rapidEndCount >= 3) {
+      setPronounceUI('idle', '🎤', 'Tap here to speak', `Say "${word.hanzi}" into your microphone`);
+      return;
+    }
+
+    listenRestartTimer = setTimeout(() => {
+      startListeningForWord(word, sessionId, false, lastWrongText || null);
+    }, 260);
+  };
+
+  try {
+    rec.start();
+  } catch (_) {
+    recognition = null;
+    setPronounceUI('idle', '🎤', 'Tap here to speak', `Say "${word.hanzi}" into your microphone`);
+  }
+}
+
 function openMatchPopup(word) {
+  stopPronounceSession();
+  const sessionId = listenSessionId;
   activePopupWord = word;
+  pronounceSucceeded = false;
+
   document.getElementById('mp-badge').textContent = playerMode === 2
     ? (currentPlayer === 1 ? '🐰 Player 1 Match! Go Again!' : '🐻 Player 2 Match! Go Again!')
     : '✨ 配对成功! Match!';
@@ -1443,31 +2051,107 @@ function openMatchPopup(word) {
   document.getElementById('mp-en').textContent = word.en;
   matchPopup.classList.add('open');
 
-  // Pronounce the Chinese word right after the match chime!
-  setTimeout(() => speakChinese(word.hanzi), 240);
+  if (pronounceToContinue) {
+    // Stay quiet first so the player can pronounce it themselves; keep open until pronounced!
+    mpSpeakBtn.textContent = '🔊 Listen';
+    mpNextBtn.textContent = 'Skip ▶';
+    mpNextBtn.className = 'btn';
+    setPronounceUI('listening', '🎤', `Say "${word.hanzi}" aloud!`, 'Starting microphone...');
 
-  clearTimeout(autoClosePopup);
-  autoClosePopup = setTimeout(closeMatchPopup, 3200);
+    // Start mic just after the short match chime finishes
+    listenStartTimer = setTimeout(() => {
+      startListeningForWord(word, sessionId, false);
+    }, 340);
+  } else {
+    // Classic mode: auto-pronounce and auto-close
+    mpPronounceEl.className = 'pronounce-box hidden';
+    mpSpeakBtn.textContent = '🔊 Listen Again';
+    mpNextBtn.textContent = 'Continue ▶';
+    mpNextBtn.className = 'btn btn-primary';
+    setTimeout(() => {
+      if (sessionId === listenSessionId) speakChinese(word.hanzi);
+    }, 240);
+    autoClosePopup = setTimeout(closeMatchPopup, 3200);
+  }
 }
 
 function closeMatchPopup() {
-  clearTimeout(autoClosePopup);
+  stopPronounceSession();
   if (!matchPopup.classList.contains('open')) return;
   matchPopup.classList.remove('open');
+  activePopupWord = null;
 
   if (matchedPairs === deck.length / 2) {
     handleWin();
   }
 }
 
-document.getElementById('mp-speak').addEventListener('click', (e) => {
+mpSpeakBtn.addEventListener('click', (e) => {
   e.stopPropagation();
-  clearTimeout(autoClosePopup);
-  if (activePopupWord) speakChinese(activePopupWord.hanzi);
+  if (!activePopupWord) return;
+  if (!soundEnabled) {
+    showToast('🔇 Sound is muted — tap 🔊 above');
+    return;
+  }
+
+  if (pronounceToContinue && !pronounceSucceeded) {
+    // Pause microphone while TTS plays the hint so the mic doesn't hear the computer
+    const sessionId = listenSessionId;
+    const word = activePopupWord;
+    isPausedForTTS = true;
+    clearTimeout(listenStartTimer);
+    clearTimeout(listenRestartTimer);
+    clearTimeout(ttsResumeTimer);
+    abortActiveRecognition();
+    setPronounceUI('speaking-hint', '🔊', 'Listen closely...', `${word.hanzi} • ${word.pinyin}`);
+
+    speakChinese(word.hanzi, () => {
+      if (sessionId !== listenSessionId || pronounceSucceeded) return;
+      ttsResumeTimer = setTimeout(() => {
+        if (sessionId !== listenSessionId || pronounceSucceeded) return;
+        isPausedForTTS = false;
+        rapidEndCount = 0;
+        startListeningForWord(word, sessionId, false, `Now your turn — say "${word.hanzi}"! 🎤`);
+      }, 340);
+    });
+  } else {
+    clearTimeout(autoClosePopup);
+    speakChinese(activePopupWord.hanzi);
+  }
 });
-document.getElementById('mp-next').addEventListener('click', closeMatchPopup);
+
+function triggerManualMicStart() {
+  if (!pronounceToContinue || !activePopupWord || pronounceSucceeded || !SpeechRec) return;
+  const sessionId = listenSessionId;
+  if (isPausedForTTS) {
+    isPausedForTTS = false;
+    clearTimeout(ttsResumeTimer);
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+  }
+  clearTimeout(listenStartTimer);
+  clearTimeout(listenRestartTimer);
+  rapidEndCount = 0;
+  startListeningForWord(activePopupWord, sessionId, true);
+}
+
+mpPronounceEl.addEventListener('click', (e) => {
+  e.stopPropagation();
+  triggerManualMicStart();
+});
+mpPronounceEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    triggerManualMicStart();
+  }
+});
+
+mpNextBtn.addEventListener('click', closeMatchPopup);
 matchPopup.addEventListener('click', (e) => {
-  if (e.target === matchPopup) closeMatchPopup();
+  if (e.target === matchPopup && (!pronounceToContinue || pronounceSucceeded)) {
+    closeMatchPopup();
+  }
 });
 
 function handleWin() {
@@ -1644,6 +2328,15 @@ btnSpeakFlip.addEventListener('click', () => {
   speakOnFlip = !speakOnFlip;
   btnSpeakFlip.classList.toggle('on', speakOnFlip);
   showToast(speakOnFlip ? '🗣️ Reads Chinese aloud on flip' : '🔇 Pronounces on match only');
+});
+
+const btnPronounceGate = document.getElementById('btn-pronounce-gate');
+btnPronounceGate.classList.toggle('on', pronounceToContinue);
+btnPronounceGate.addEventListener('click', () => {
+  pronounceToContinue = !pronounceToContinue;
+  btnPronounceGate.classList.toggle('on', pronounceToContinue);
+  try { localStorage.setItem(PRONOUNCE_STORAGE_KEY, pronounceToContinue ? '1' : '0'); } catch (_) {}
+  showToast(pronounceToContinue ? '🎤 Say each matched word aloud to continue' : '⏱️ Auto-play & auto-close on match');
 });
 
 const btnSound = document.getElementById('btn-sound');
