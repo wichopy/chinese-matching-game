@@ -9,3 +9,6 @@ Interactive kid-friendly Chinese 100-word matching game featuring:
 - Practice/Known filters, 12 topic filters, 1P/2P modes, and local mastery tracking
 
 Play live: https://wichopy.github.io/chinese-matching-game/
+
+## iOS App (TestFlight)
+A native SwiftUI iOS & iPadOS release with **0 initial state** (`0 Known / 100 Practice`) and native Apple Mandarin speech recognition lives in [`ios/`](ios/README.md) with GitHub Actions TestFlight automation (`.github/workflows/ios-testflight.yml`).

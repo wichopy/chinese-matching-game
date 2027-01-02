@@ -1,0 +1,437 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* ChineseWordMatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* ChineseWordMatchApp.swift */; };
+		B10000000000000000000002 /* WordCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* WordCatalog.swift */; };
+		B10000000000000000000003 /* GameEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* GameEngine.swift */; };
+		B10000000000000000000004 /* GameViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* GameViewModel.swift */; };
+		B10000000000000000000005 /* PronunciationMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* PronunciationMatcher.swift */; };
+		B10000000000000000000006 /* SoundEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* SoundEffects.swift */; };
+		B10000000000000000000007 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* SpeechService.swift */; };
+		B10000000000000000000008 /* WordArtView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* WordArtView.swift */; };
+		B10000000000000000000009 /* CardTileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* CardTileView.swift */; };
+		B10000000000000000000010 /* MatchPopupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* MatchPopupView.swift */; };
+		B10000000000000000000011 /* ConfettiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* ConfettiView.swift */; };
+		B10000000000000000000012 /* WinModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* WinModalView.swift */; };
+		B10000000000000000000013 /* StudyFlashcardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000013 /* StudyFlashcardsView.swift */; };
+		B10000000000000000000014 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* ContentView.swift */; };
+		B10000000000000000000015 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* Assets.xcassets */; };
+		B10000000000000000000016 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* PrivacyInfo.xcprivacy */; };
+		B20000000000000000000001 /* ChineseWordMatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* ChineseWordMatchTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C10000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 100000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000100;
+			remoteInfo = ChineseWordMatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		F00000000000000000000001 /* ChineseWordMatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ChineseWordMatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000000000000000000002 /* ChineseWordMatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChineseWordMatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000001 /* ChineseWordMatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChineseWordMatchApp.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* WordCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCatalog.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* GameEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEngine.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* GameViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewModel.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* PronunciationMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PronunciationMatcher.swift; sourceTree = "<group>"; };
+		F10000000000000000000006 /* SoundEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundEffects.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* SpeechService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechService.swift; sourceTree = "<group>"; };
+		F10000000000000000000008 /* WordArtView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordArtView.swift; sourceTree = "<group>"; };
+		F10000000000000000000009 /* CardTileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardTileView.swift; sourceTree = "<group>"; };
+		F10000000000000000000010 /* MatchPopupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchPopupView.swift; sourceTree = "<group>"; };
+		F10000000000000000000011 /* ConfettiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfettiView.swift; sourceTree = "<group>"; };
+		F10000000000000000000012 /* WinModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WinModalView.swift; sourceTree = "<group>"; };
+		F10000000000000000000013 /* StudyFlashcardsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyFlashcardsView.swift; sourceTree = "<group>"; };
+		F10000000000000000000014 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		F10000000000000000000015 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F10000000000000000000016 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		F10000000000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F20000000000000000000001 /* ChineseWordMatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChineseWordMatchTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D10000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D20000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		200000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				210000000000000000000001 /* ChineseWordMatch */,
+				220000000000000000000001 /* ChineseWordMatchTests */,
+				290000000000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		210000000000000000000001 /* ChineseWordMatch */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* ChineseWordMatchApp.swift */,
+				210000000000000000000002 /* Models */,
+				210000000000000000000003 /* Services */,
+				210000000000000000000004 /* Views */,
+				F10000000000000000000015 /* Assets.xcassets */,
+				F10000000000000000000016 /* PrivacyInfo.xcprivacy */,
+				F10000000000000000000017 /* Info.plist */,
+			);
+			path = ChineseWordMatch;
+			sourceTree = "<group>";
+		};
+		210000000000000000000002 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000002 /* WordCatalog.swift */,
+				F10000000000000000000003 /* GameEngine.swift */,
+				F10000000000000000000004 /* GameViewModel.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		210000000000000000000003 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000005 /* PronunciationMatcher.swift */,
+				F10000000000000000000006 /* SoundEffects.swift */,
+				F10000000000000000000007 /* SpeechService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		210000000000000000000004 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000008 /* WordArtView.swift */,
+				F10000000000000000000009 /* CardTileView.swift */,
+				F10000000000000000000010 /* MatchPopupView.swift */,
+				F10000000000000000000011 /* ConfettiView.swift */,
+				F10000000000000000000012 /* WinModalView.swift */,
+				F10000000000000000000013 /* StudyFlashcardsView.swift */,
+				F10000000000000000000014 /* ContentView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		220000000000000000000001 /* ChineseWordMatchTests */ = {
+			isa = PBXGroup;
+			children = (
+				F20000000000000000000001 /* ChineseWordMatchTests.swift */,
+			);
+			path = ChineseWordMatchTests;
+			sourceTree = "<group>";
+		};
+		290000000000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F00000000000000000000001 /* ChineseWordMatch.app */,
+				F00000000000000000000002 /* ChineseWordMatchTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000100 /* ChineseWordMatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E10000000000000000000100 /* Build configuration list for PBXNativeTarget "ChineseWordMatch" */;
+			buildPhases = (
+				310000000000000000000001 /* Sources */,
+				D10000000000000000000001 /* Frameworks */,
+				410000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ChineseWordMatch;
+			productName = ChineseWordMatch;
+			productReference = F00000000000000000000001 /* ChineseWordMatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000200 /* ChineseWordMatchTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E10000000000000000000200 /* Build configuration list for PBXNativeTarget "ChineseWordMatchTests" */;
+			buildPhases = (
+				320000000000000000000001 /* Sources */,
+				D20000000000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				510000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = ChineseWordMatchTests;
+			productName = ChineseWordMatchTests;
+			productReference = F00000000000000000000002 /* ChineseWordMatchTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		100000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					A10000000000000000000100 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					A10000000000000000000200 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = A10000000000000000000100;
+					};
+				};
+			};
+			buildConfigurationList = E10000000000000000000001 /* Build configuration list for PBXProject "ChineseWordMatch" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 200000000000000000000001;
+			productRefGroup = 290000000000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000100 /* ChineseWordMatch */,
+				A10000000000000000000200 /* ChineseWordMatchTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		410000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000015 /* Assets.xcassets in Resources */,
+				B10000000000000000000016 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		310000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* ChineseWordMatchApp.swift in Sources */,
+				B10000000000000000000002 /* WordCatalog.swift in Sources */,
+				B10000000000000000000003 /* GameEngine.swift in Sources */,
+				B10000000000000000000004 /* GameViewModel.swift in Sources */,
+				B10000000000000000000005 /* PronunciationMatcher.swift in Sources */,
+				B10000000000000000000006 /* SoundEffects.swift in Sources */,
+				B10000000000000000000007 /* SpeechService.swift in Sources */,
+				B10000000000000000000008 /* WordArtView.swift in Sources */,
+				B10000000000000000000009 /* CardTileView.swift in Sources */,
+				B10000000000000000000010 /* MatchPopupView.swift in Sources */,
+				B10000000000000000000011 /* ConfettiView.swift in Sources */,
+				B10000000000000000000012 /* WinModalView.swift in Sources */,
+				B10000000000000000000013 /* StudyFlashcardsView.swift in Sources */,
+				B10000000000000000000014 /* ContentView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		320000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B20000000000000000000001 /* ChineseWordMatchTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		510000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000100 /* ChineseWordMatch */;
+			targetProxy = C10000000000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		E20000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = WS68RSR2MA;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E20000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = WS68RSR2MA;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		E20000000000000000000101 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WS68RSR2MA;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ChineseWordMatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chinesewordmatch.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E20000000000000000000102 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WS68RSR2MA;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ChineseWordMatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chinesewordmatch.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E20000000000000000000201 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WS68RSR2MA;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chinesewordmatch.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChineseWordMatch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ChineseWordMatch";
+			};
+			name = Debug;
+		};
+		E20000000000000000000202 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WS68RSR2MA;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chinesewordmatch.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChineseWordMatch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ChineseWordMatch";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		E10000000000000000000001 /* Build configuration list for PBXProject "ChineseWordMatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E20000000000000000000001 /* Debug */,
+				E20000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E10000000000000000000100 /* Build configuration list for PBXNativeTarget "ChineseWordMatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E20000000000000000000101 /* Debug */,
+				E20000000000000000000102 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E10000000000000000000200 /* Build configuration list for PBXNativeTarget "ChineseWordMatchTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E20000000000000000000201 /* Debug */,
+				E20000000000000000000202 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 100000000000000000000001 /* Project object */;
+}
