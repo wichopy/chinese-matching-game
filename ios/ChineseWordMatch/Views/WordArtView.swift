@@ -516,26 +516,34 @@ struct WordArtView: View {
     }
 
     private func positionBox(width: CGFloat, height: CGFloat, opacity: Double = 1.0, hollow: Bool = false) -> some View {
-        RoundedRectangle(cornerRadius: max(5, width * 0.14), style: .continuous)
-            .fill(hollow ? Color(hex: 0xDBEAFE) : Color(hex: 0x60A5FA).opacity(opacity))
-            .overlay(
-                RoundedRectangle(cornerRadius: max(5, width * 0.14), style: .continuous)
-                    .stroke(Color(hex: 0x1D4ED8).opacity(opacity), lineWidth: max(2, width * 0.06))
-            )
-            .frame(width: width, height: height)
+        let radius: CGFloat = max(5, width * 0.14)
+        let strokeWidth: CGFloat = max(2, width * 0.06)
+        let fillColor: Color = hollow ? Color(hex: 0xDBEAFE) : Color(hex: 0x60A5FA).opacity(opacity)
+        let strokeColor: Color = Color(hex: 0x1D4ED8).opacity(opacity)
+        return ZStack {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(fillColor)
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .stroke(strokeColor, lineWidth: strokeWidth)
+        }
+        .frame(width: width, height: height)
     }
 
     private func coralBall(diameter: CGFloat) -> some View {
-        Circle()
-            .fill(Color(hex: 0xFB7185))
-            .overlay(Circle().stroke(Color(hex: 0xBE123C), lineWidth: max(2, diameter * 0.11)))
-            .overlay(
-                Circle()
-                    .fill(Color.white.opacity(0.6))
-                    .frame(width: diameter * 0.28, height: diameter * 0.28)
-                    .offset(x: -diameter * 0.18, y: -diameter * 0.18)
-            )
-            .frame(width: diameter, height: diameter)
+        let strokeWidth: CGFloat = max(2, diameter * 0.11)
+        let shineSize: CGFloat = diameter * 0.28
+        let shineOffset: CGFloat = -diameter * 0.18
+        return ZStack {
+            Circle()
+                .fill(Color(hex: 0xFB7185))
+            Circle()
+                .stroke(Color(hex: 0xBE123C), lineWidth: strokeWidth)
+            Circle()
+                .fill(Color.white.opacity(0.6))
+                .frame(width: shineSize, height: shineSize)
+                .offset(x: shineOffset, y: shineOffset)
+        }
+        .frame(width: diameter, height: diameter)
     }
 
     @ViewBuilder
