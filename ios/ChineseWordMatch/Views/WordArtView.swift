@@ -4,6 +4,123 @@ import SwiftUI
 struct WordArtView: View {
     let artKey: String
 
+    private struct EmojiSpec {
+        let bg: UInt
+        let emoji: String
+        let badge: String?
+        let scale: CGFloat
+
+        init(_ bg: UInt, _ emoji: String, badge: String? = nil, scale: CGFloat = 0.52) {
+            self.bg = bg
+            self.emoji = emoji
+            self.badge = badge
+            self.scale = scale
+        }
+    }
+
+    private struct ColorBlobSpec {
+        let bg: UInt
+        let fill: UInt
+        let stroke: UInt
+        let faceHex: UInt
+    }
+
+    private static let colorBlobs: [String: ColorBlobSpec] = [
+        "color_blue": ColorBlobSpec(bg: 0xDBEAFE, fill: 0x3B82F6, stroke: 0x1D4ED8, faceHex: 0xFFFFFF),
+        "color_green": ColorBlobSpec(bg: 0xDCFCE7, fill: 0x22C55E, stroke: 0x15803D, faceHex: 0xFFFFFF),
+        "color_yellow": ColorBlobSpec(bg: 0xFEF9C3, fill: 0xFACC15, stroke: 0xCA8A04, faceHex: 0x713F12),
+        "color_white": ColorBlobSpec(bg: 0xE2E8F0, fill: 0xFFFFFF, stroke: 0x94A3B8, faceHex: 0x475569),
+        "color_purple": ColorBlobSpec(bg: 0xF3E8FF, fill: 0xA855F7, stroke: 0x7E22CE, faceHex: 0xFFFFFF),
+        "color_red": ColorBlobSpec(bg: 0xFEE2E2, fill: 0xEF4444, stroke: 0xB91C1C, faceHex: 0xFFFFFF)
+    ]
+
+    private static let acheSpecs: [String: (emoji: String, label: String)] = [
+        "toothache": ("🦷", "Ouch!"),
+        "tummyache": ("🤢", "Tummy!"),
+        "handache": ("✋", "Hand!"),
+        "legache": ("🦵", "Leg!")
+    ]
+
+    private static let emojiSpecs: [String: EmojiSpec] = [
+        // Body
+        "whatswrong": EmojiSpec(0xFEF9C3, "😟", badge: "❓"),
+        "head": EmojiSpec(0xFFEDD5, "🧒"),
+        "ear": EmojiSpec(0xFCE7F3, "👂"),
+        "mouth": EmojiSpec(0xFFE4E6, "👄"),
+        "nose": EmojiSpec(0xFEF3C7, "👃"),
+        "eyes": EmojiSpec(0xE0F2FE, "👀"),
+        "tail": EmojiSpec(0xFEF3C7, "🦊", badge: "❗"),
+        // Food & Tastes
+        "carrot": EmojiSpec(0xFFEDD5, "🥕"),
+        "cucumber": EmojiSpec(0xDCFCE7, "🥒"),
+        "onion": EmojiSpec(0xF3E8FF, "🧅"),
+        "potato": EmojiSpec(0xFEF3C7, "🥔"),
+        "broccoli": EmojiSpec(0xDCFCE7, "🥦"),
+        "tomato": EmojiSpec(0xFEE2E2, "🍅"),
+        "watermelon": EmojiSpec(0xDCFCE7, "🍉"),
+        "dish": EmojiSpec(0xFEF9C3, "🥗"),
+        "soup": EmojiSpec(0xFFEDD5, "🍲"),
+        "juice": EmojiSpec(0xFEF3C7, "🧃"),
+        "yummy": EmojiSpec(0xFEF9C3, "😋", badge: "🍕"),
+        "tastydrink": EmojiSpec(0xE0F2FE, "🧋", badge: "😋"),
+        "sour": EmojiSpec(0xFEF9C3, "🍋", badge: "😖"),
+        "sweet": EmojiSpec(0xFCE7F3, "🍭", badge: "🧁"),
+        "bitter": EmojiSpec(0xECFCCB, "☕️", badge: "😫"),
+        "spicy": EmojiSpec(0xFEE2E2, "🌶️", badge: "🔥"),
+        "salty": EmojiSpec(0xF1F5F9, "🧂", badge: "🥨"),
+        // Sports & Routine
+        "run": EmojiSpec(0xE0F2FE, "🏃"),
+        "soccer": EmojiSpec(0xDCFCE7, "⚽️"),
+        "skate": EmojiSpec(0xE0F2FE, "⛸️"),
+        "pingpong": EmojiSpec(0xFFEDD5, "🏓"),
+        "swim": EmojiSpec(0xCFFAFE, "🏊"),
+        "wakeup": EmojiSpec(0xFEF9C3, "⏰", badge: "☀️"),
+        "bath": EmojiSpec(0xE0F2FE, "🛁", badge: "🫧"),
+        "goschool": EmojiSpec(0xFEF3C7, "🎒", badge: "🏫"),
+        "gohome": EmojiSpec(0xDCFCE7, "🏡", badge: "🚶"),
+        "sleep": EmojiSpec(0xE0E7FF, "😴", badge: "💤"),
+        // Animals, Toys & Items
+        "doll": EmojiSpec(0xFCE7F3, "🎎"),
+        "teddy": EmojiSpec(0xFEF3C7, "🧸"),
+        "cat": EmojiSpec(0xFFEDD5, "🐱"),
+        "dog": EmojiSpec(0xFEF3C7, "🐶"),
+        "bird": EmojiSpec(0xE0F2FE, "🐦"),
+        "book": EmojiSpec(0xDBEAFE, "📖"),
+        "pen": EmojiSpec(0xFEF9C3, "✏️"),
+        "phone": EmojiSpec(0xE0E7FF, "☎️"),
+        // Vehicles
+        "car": EmojiSpec(0xFEE2E2, "🚗"),
+        "subway": EmojiSpec(0xE0E7FF, "🚇"),
+        "train": EmojiSpec(0xDCFCE7, "🚂"),
+        "ship": EmojiSpec(0xCFFAFE, "🚢"),
+        "plane": EmojiSpec(0xE0F2FE, "✈️"),
+        // People, Feelings & Holidays
+        "like": EmojiSpec(0xFFE4E6, "❤️", badge: "🥰"),
+        "happy": EmojiSpec(0xFEF9C3, "😄", badge: "✨"),
+        "we": EmojiSpec(0xE0F2FE, "👧👦", scale: 0.37),
+        "howold": EmojiSpec(0xFCE7F3, "🎂", badge: "❓"),
+        "birthday": EmojiSpec(0xFCE7F3, "🎂", badge: "🎈"),
+        "christmas": EmojiSpec(0xDCFCE7, "🎄", badge: "🎅"),
+        "newyear": EmojiSpec(0xE0E7FF, "🎆", badge: "🎉"),
+        "cny": EmojiSpec(0xFEE2E2, "🏮", badge: "🧧"),
+        "mothersday": EmojiSpec(0xFCE7F3, "💐", badge: "👩"),
+        "teacher": EmojiSpec(0xFEF3C7, "👩‍🏫"),
+        "welcome": EmojiSpec(0xDCFCE7, "🤗", badge: "👋"),
+        "hungry": EmojiSpec(0xFFEDD5, "🤤", badge: "🍽️"),
+        "thirsty": EmojiSpec(0xCFFAFE, "🥵", badge: "💧"),
+        "sleepy": EmojiSpec(0xE0E7FF, "🥱", badge: "💤"),
+        "tired": EmojiSpec(0xF1F5F9, "😮‍💨", badge: "💦"),
+        // Places
+        "wantgo": EmojiSpec(0xE0F2FE, "🗺️", badge: "💭"),
+        "where": EmojiSpec(0xFEF3C7, "🧭", badge: "❓"),
+        "zoo": EmojiSpec(0xDCFCE7, "🦁", badge: "🦒"),
+        "beach": EmojiSpec(0xCFFAFE, "🏖️", badge: "🌊"),
+        "market": EmojiSpec(0xFEF3C7, "🛒", badge: "🍎"),
+        "park": EmojiSpec(0xDCFCE7, "🏞️", badge: "🌳"),
+        "amusement": EmojiSpec(0xFCE7F3, "🎡", badge: "🎢"),
+        "myhome": EmojiSpec(0xFFEDD5, "🏠", badge: "❤️")
+    ]
+
     var body: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
@@ -19,376 +136,311 @@ struct WordArtView: View {
 
     @ViewBuilder
     private func artContent(side: CGFloat) -> some View {
-        switch artKey {
-        // MARK: Colors
-        case "palette":
-            ZStack {
-                Color(hex: 0xFEF9C3)
-                Circle()
-                    .fill(Color(hex: 0xFDE68A))
-                    .overlay(Circle().stroke(Color(hex: 0xB45309), lineWidth: max(2, side * 0.03)))
-                    .padding(side * 0.15)
-                paintDot(color: Color(hex: 0xEF4444), side: side, dx: -0.17, dy: -0.10)
-                paintDot(color: Color(hex: 0xF59E0B), side: side, dx: 0.0, dy: -0.20)
-                paintDot(color: Color(hex: 0x22C55E), side: side, dx: 0.17, dy: -0.10)
-                paintDot(color: Color(hex: 0x3B82F6), side: side, dx: 0.18, dy: 0.08)
-                paintDot(color: Color(hex: 0xA855F7), side: side, dx: -0.16, dy: 0.10)
-                Circle()
-                    .fill(Color(hex: 0xFEF9C3))
-                    .overlay(Circle().stroke(Color(hex: 0xB45309), lineWidth: max(1.5, side * 0.02)))
-                    .frame(width: side * 0.12, height: side * 0.12)
-                    .offset(x: 0, y: side * 0.18)
-            }
-        case "color_blue":
-            colorBlob(bg: 0xDBEAFE, fill: 0x3B82F6, stroke: 0x1D4ED8, face: .white, side: side)
-        case "color_green":
-            colorBlob(bg: 0xDCFCE7, fill: 0x22C55E, stroke: 0x15803D, face: .white, side: side)
-        case "color_yellow":
-            colorBlob(bg: 0xFEF9C3, fill: 0xFACC15, stroke: 0xCA8A04, face: Color(hex: 0x713F12), side: side)
-        case "color_white":
-            colorBlob(bg: 0xE2E8F0, fill: 0xFFFFFF, stroke: 0x94A3B8, face: Color(hex: 0x475569), side: side)
-        case "color_purple":
-            colorBlob(bg: 0xF3E8FF, fill: 0xA855F7, stroke: 0x7E22CE, face: .white, side: side)
-        case "color_red":
-            colorBlob(bg: 0xFEE2E2, fill: 0xEF4444, stroke: 0xB91C1C, face: .white, side: side)
-
-        // MARK: Montessori Positions (Box + Coral Ball)
-        case "pos_up", "pos_mid", "pos_down", "pos_front", "pos_back", "pos_in", "pos_out":
+        if let spec = Self.emojiSpecs[artKey] {
+            emojiScene(bg: spec.bg, emoji: spec.emoji, badge: spec.badge, scale: spec.scale, side: side)
+        } else if let blob = Self.colorBlobs[artKey] {
+            colorBlob(spec: blob, side: side)
+        } else if let ache = Self.acheSpecs[artKey] {
+            acheScene(emoji: ache.emoji, label: ache.label, side: side)
+        } else if artKey.hasPrefix("pos_") {
             positionScene(kind: artKey, side: side)
-
-        // MARK: Time & Clocks
-        case "clock1030":
-            ZStack {
-                Color(hex: 0xEEF2FF)
-                VStack(spacing: side * 0.04) {
-                    ZStack {
-                        Circle()
-                            .fill(Color.white)
-                            .overlay(Circle().stroke(Color(hex: 0x4F46E5), lineWidth: max(2.5, side * 0.04)))
-                        // Hour hand (10:30 -> -45 deg from 12)
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(Color(hex: 0x1E293B))
-                            .frame(width: max(2.5, side * 0.04), height: side * 0.19)
-                            .offset(y: -side * 0.08)
-                            .rotationEffect(.degrees(-45))
-                        // Minute hand (pointing at 6)
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(Color(hex: 0xE11D48))
-                            .frame(width: max(2, side * 0.03), height: side * 0.24)
-                            .offset(y: side * 0.10)
-                        Circle()
-                            .fill(Color(hex: 0x1E293B))
-                            .frame(width: side * 0.07, height: side * 0.07)
-                    }
-                    .frame(width: side * 0.62, height: side * 0.62)
-
-                    badgeLabel("10:30", bg: Color(hex: 0x4F46E5), fg: .white, side: side)
-                }
-            }
-        case "now":
-            ZStack {
-                Color(hex: 0xFEF3C7)
-                VStack(spacing: side * 0.05) {
-                    ZStack {
-                        Circle()
-                            .fill(Color.white)
-                            .overlay(Circle().stroke(Color(hex: 0xF59E0B), lineWidth: max(2.5, side * 0.04)))
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(Color(hex: 0xF59E0B))
-                            .frame(width: max(2.5, side * 0.035), height: side * 0.18)
-                            .offset(y: -side * 0.08)
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(Color(hex: 0xEF4444))
-                            .frame(width: side * 0.16, height: max(2.5, side * 0.035))
-                            .offset(x: side * 0.07)
-                        Circle()
-                            .fill(Color(hex: 0x1E293B))
-                            .frame(width: side * 0.07, height: side * 0.07)
-                    }
-                    .frame(width: side * 0.56, height: side * 0.56)
-
-                    badgeLabel("NOW!", bg: Color(hex: 0xF59E0B), fg: .white, side: side)
-                }
-            }
-        case "morning":
-            ZStack {
-                Color(hex: 0xE0F2FE)
-                VStack(spacing: 0) {
-                    Spacer()
-                    Circle()
-                        .fill(Color(hex: 0xFBBF24))
-                        .overlay(Circle().stroke(Color(hex: 0xF59E0B), lineWidth: max(2, side * 0.025)))
-                        .frame(width: side * 0.42, height: side * 0.42)
-                        .offset(y: side * 0.14)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: side * 0.12)
-                            .fill(Color(hex: 0x4ADE80))
-                            .frame(height: side * 0.34)
-                        Text("AM ☀️")
-                            .font(.system(size: side * 0.11, weight: .black, design: .rounded))
-                            .foregroundColor(Color(hex: 0x14532D))
-                    }
-                }
-            }
-        case "noon":
-            ZStack {
-                Color(hex: 0xBAE6FD)
-                VStack(spacing: side * 0.08) {
-                    Text("☀️")
-                        .font(.system(size: side * 0.44))
-                    badgeLabel("12:00", bg: Color(hex: 0x0284C7), fg: .white, side: side)
-                }
-            }
-        case "afternoon":
-            ZStack {
-                Color(hex: 0xFFEDD5)
-                VStack(spacing: side * 0.06) {
-                    Text("🌤️")
-                        .font(.system(size: side * 0.48))
-                    badgeLabel("PM", bg: Color(hex: 0xEA580C), fg: .white, side: side)
-                }
-            }
-        case "night":
-            ZStack {
-                Color(hex: 0x1E1B4B)
-                Text("🌙")
-                    .font(.system(size: side * 0.50))
-                Text("⭐")
-                    .font(.system(size: side * 0.16))
-                    .offset(x: -side * 0.28, y: -side * 0.24)
-                Text("✨")
-                    .font(.system(size: side * 0.14))
-                    .offset(x: side * 0.28, y: -side * 0.20)
-                Text("✨")
-                    .font(.system(size: side * 0.14))
-                    .offset(x: -side * 0.24, y: side * 0.26)
-            }
-        case "tomorrow":
-            ZStack {
-                Color(hex: 0xFEF3C7)
-                VStack(spacing: 0) {
-                    Text("NEXT DAY")
-                        .font(.system(size: side * 0.095, weight: .black, design: .rounded))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, side * 0.04)
-                        .background(Color(hex: 0xF59E0B))
-                    Spacer(minLength: 0)
-                    Text("+1 →")
-                        .font(.system(size: side * 0.23, weight: .black, design: .rounded))
-                        .foregroundColor(Color(hex: 0xEA580C))
-                    Spacer(minLength: 0)
-                }
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: side * 0.12, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: side * 0.12, style: .continuous)
-                        .stroke(Color(hex: 0xF59E0B), lineWidth: max(2, side * 0.03))
-                )
-                .padding(side * 0.15)
-            }
-
-        // MARK: Aches & Body
-        case "toothache": acheScene(emoji: "🦷", label: "Ouch!", side: side)
-        case "tummyache": acheScene(emoji: "🤢", label: "Tummy!", side: side)
-        case "handache": acheScene(emoji: "✋", label: "Hand!", side: side)
-        case "legache": acheScene(emoji: "🦵", label: "Leg!", side: side)
-        case "whatswrong": emojiScene(bg: 0xFEF9C3, emoji: "😟", badge: "❓", side: side)
-        case "head": emojiScene(bg: 0xFFEDD5, emoji: "🧒", side: side)
-        case "ear": emojiScene(bg: 0xFCE7F3, emoji: "👂", side: side)
-        case "mouth": emojiScene(bg: 0xFFE4E6, emoji: "👄", side: side)
-        case "nose": emojiScene(bg: 0xFEF3C7, emoji: "👃", side: side)
-        case "eyes": emojiScene(bg: 0xE0F2FE, emoji: "👀", side: side)
-        case "tail": emojiScene(bg: 0xFEF3C7, emoji: "🦊", badge: "❗", side: side)
-
-        // MARK: Food & Tastes
-        case "carrot": emojiScene(bg: 0xFFEDD5, emoji: "🥕", side: side)
-        case "cucumber": emojiScene(bg: 0xDCFCE7, emoji: "🥒", side: side)
-        case "onion": emojiScene(bg: 0xF3E8FF, emoji: "🧅", side: side)
-        case "potato": emojiScene(bg: 0xFEF3C7, emoji: "🥔", side: side)
-        case "broccoli": emojiScene(bg: 0xDCFCE7, emoji: "🥦", side: side)
-        case "tomato": emojiScene(bg: 0xFEE2E2, emoji: "🍅", side: side)
-        case "watermelon": emojiScene(bg: 0xDCFCE7, emoji: "🍉", side: side)
-        case "dish": emojiScene(bg: 0xFEF9C3, emoji: "🥗", side: side)
-        case "soup": emojiScene(bg: 0xFFEDD5, emoji: "🍲", side: side)
-        case "juice": emojiScene(bg: 0xFEF3C7, emoji: "🧃", side: side)
-        case "yummy": emojiScene(bg: 0xFEF9C3, emoji: "😋", badge: "🍕", side: side)
-        case "tastydrink": emojiScene(bg: 0xE0F2FE, emoji: "🧋", badge: "😋", side: side)
-        case "sour": emojiScene(bg: 0xFEF9C3, emoji: "🍋", badge: "😖", side: side)
-        case "sweet": emojiScene(bg: 0xFCE7F3, emoji: "🍭", badge: "🧁", side: side)
-        case "bitter": emojiScene(bg: 0xECFCCB, emoji: "☕️", badge: "😫", side: side)
-        case "spicy": emojiScene(bg: 0xFEE2E2, emoji: "🌶️", badge: "🔥", side: side)
-        case "salty": emojiScene(bg: 0xF1F5F9, emoji: "🧂", badge: "🥨", side: side)
-
-        // MARK: Sports & Routine
-        case "run": emojiScene(bg: 0xE0F2FE, emoji: "🏃", side: side)
-        case "soccer": emojiScene(bg: 0xDCFCE7, emoji: "⚽️", side: side)
-        case "skate": emojiScene(bg: 0xE0F2FE, emoji: "⛸️", side: side)
-        case "pingpong": emojiScene(bg: 0xFFEDD5, emoji: "🏓", side: side)
-        case "swim": emojiScene(bg: 0xCFFAFE, emoji: "🏊", side: side)
-        case "wakeup": emojiScene(bg: 0xFEF9C3, emoji: "⏰", badge: "☀️", side: side)
-        case "bath": emojiScene(bg: 0xE0F2FE, emoji: "🛁", badge: "🫧", side: side)
-        case "goschool": emojiScene(bg: 0xFEF3C7, emoji: "🎒", badge: "🏫", side: side)
-        case "gohome": emojiScene(bg: 0xDCFCE7, emoji: "🏡", badge: "🚶", side: side)
-        case "sleep": emojiScene(bg: 0xE0E7FF, emoji: "😴", badge: "💤", side: side)
-
-        // MARK: Animals, Toys & Items
-        case "doll": emojiScene(bg: 0xFCE7F3, emoji: "🎎", side: side)
-        case "teddy": emojiScene(bg: 0xFEF3C7, emoji: "🧸", side: side)
-        case "cat": emojiScene(bg: 0xFFEDD5, emoji: "🐱", side: side)
-        case "dog": emojiScene(bg: 0xFEF3C7, emoji: "🐶", side: side)
-        case "bird": emojiScene(bg: 0xE0F2FE, emoji: "🐦", side: side)
-        case "book": emojiScene(bg: 0xDBEAFE, emoji: "📖", side: side)
-        case "pen": emojiScene(bg: 0xFEF9C3, emoji: "✏️", side: side)
-        case "phone": emojiScene(bg: 0xE0E7FF, emoji: "☎️", side: side)
-
-        // MARK: Vehicles
-        case "car": emojiScene(bg: 0xFEE2E2, emoji: "🚗", side: side)
-        case "subway": emojiScene(bg: 0xE0E7FF, emoji: "🚇", side: side)
-        case "train": emojiScene(bg: 0xDCFCE7, emoji: "🚂", side: side)
-        case "ship": emojiScene(bg: 0xCFFAFE, emoji: "🚢", side: side)
-        case "plane": emojiScene(bg: 0xE0F2FE, emoji: "✈️", side: side)
-
-        // MARK: People, Feelings & Holidays
-        case "like": emojiScene(bg: 0xFFE4E6, emoji: "❤️", badge: "🥰", side: side)
-        case "happy": emojiScene(bg: 0xFEF9C3, emoji: "😄", badge: "✨", side: side)
-        case "we": emojiScene(bg: 0xE0F2FE, emoji: "👧👦", scale: 0.37, side: side)
-        case "howold": emojiScene(bg: 0xFCE7F3, emoji: "🎂", badge: "❓", side: side)
-        case "birthday": emojiScene(bg: 0xFCE7F3, emoji: "🎂", badge: "🎈", side: side)
-        case "christmas": emojiScene(bg: 0xDCFCE7, emoji: "🎄", badge: "🎅", side: side)
-        case "newyear": emojiScene(bg: 0xE0E7FF, emoji: "🎆", badge: "🎉", side: side)
-        case "cny": emojiScene(bg: 0xFEE2E2, emoji: "🏮", badge: "🧧", side: side)
-        case "mothersday": emojiScene(bg: 0xFCE7F3, emoji: "💐", badge: "👩", side: side)
-        case "teacher": emojiScene(bg: 0xFEF3C7, emoji: "👩‍🏫", side: side)
-        case "welcome": emojiScene(bg: 0xDCFCE7, emoji: "🤗", badge: "👋", side: side)
-        case "alittle":
-            ZStack {
-                Color(hex: 0xF3E8FF)
-                VStack(spacing: side * 0.04) {
-                    Text("🤏")
-                        .font(.system(size: side * 0.46))
-                    badgeLabel("A LITTLE", bg: Color(hex: 0x9333EA), fg: .white, side: side)
-                }
-            }
-        case "hungry": emojiScene(bg: 0xFFEDD5, emoji: "🤤", badge: "🍽️", side: side)
-        case "thirsty": emojiScene(bg: 0xCFFAFE, emoji: "🥵", badge: "💧", side: side)
-        case "sleepy": emojiScene(bg: 0xE0E7FF, emoji: "🥱", badge: "💤", side: side)
-        case "tired": emojiScene(bg: 0xF1F5F9, emoji: "😮‍💨", badge: "💦", side: side)
-
-        // MARK: Places & Cities
-        case "wantgo": emojiScene(bg: 0xE0F2FE, emoji: "🗺️", badge: "💭", side: side)
-        case "where": emojiScene(bg: 0xFEF3C7, emoji: "🧭", badge: "❓", side: side)
-        case "zoo": emojiScene(bg: 0xDCFCE7, emoji: "🦁", badge: "🦒", side: side)
-        case "beach": emojiScene(bg: 0xCFFAFE, emoji: "🏖️", badge: "🌊", side: side)
-        case "market": emojiScene(bg: 0xFEF3C7, emoji: "🛒", badge: "🍎", side: side)
-        case "park": emojiScene(bg: 0xDCFCE7, emoji: "🏞️", badge: "🌳", side: side)
-        case "amusement": emojiScene(bg: 0xFCE7F3, emoji: "🎡", badge: "🎢", side: side)
-        case "myhome": emojiScene(bg: 0xFFEDD5, emoji: "🏠", badge: "❤️", side: side)
-        case "chschool":
-            ZStack {
-                Color(hex: 0xFEE2E2)
-                VStack(spacing: 0) {
-                    TriangleRoof()
-                        .fill(Color(hex: 0xDC2626))
-                        .frame(width: side * 0.72, height: side * 0.24)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: side * 0.05)
-                            .fill(Color.white)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: side * 0.05)
-                                    .stroke(Color(hex: 0xDC2626), lineWidth: max(2, side * 0.03))
-                            )
-                        Text("中文")
-                            .font(.system(size: side * 0.20, weight: .black))
-                            .foregroundColor(Color(hex: 0xDC2626))
-                    }
-                    .frame(width: side * 0.60, height: side * 0.42)
-                }
-            }
-        case "beijing":
-            ZStack {
-                Color(hex: 0xFEE2E2)
-                VStack(spacing: side * 0.03) {
-                    VStack(spacing: 0) {
-                        TriangleRoof()
-                            .fill(Color(hex: 0xF59E0B))
-                            .frame(width: side * 0.66, height: side * 0.18)
-                        Rectangle()
-                            .fill(Color(hex: 0xEF4444))
-                            .frame(width: side * 0.56, height: side * 0.13)
-                        ZStack(alignment: .bottom) {
-                            RoundedRectangle(cornerRadius: side * 0.04)
-                                .fill(Color(hex: 0xB91C1C))
-                                .frame(width: side * 0.70, height: side * 0.26)
-                            HStack(spacing: side * 0.09) {
-                                Capsule().fill(Color(hex: 0xFEF2F2)).frame(width: side * 0.10, height: side * 0.14)
-                                Capsule().fill(Color(hex: 0xFEF2F2)).frame(width: side * 0.14, height: side * 0.18)
-                                Capsule().fill(Color(hex: 0xFEF2F2)).frame(width: side * 0.10, height: side * 0.14)
-                            }
-                        }
-                    }
-                    Text("BEIJING")
-                        .font(.system(size: side * 0.10, weight: .black, design: .rounded))
-                        .foregroundColor(Color(hex: 0x991B1B))
-                }
-            }
-        case "shanghai":
-            ZStack {
-                Color(hex: 0xE0E7FF)
-                VStack(spacing: side * 0.04) {
-                    ZStack {
-                        Rectangle()
-                            .fill(Color(hex: 0xEC4899))
-                            .frame(width: max(3, side * 0.04), height: side * 0.64)
-                        Circle()
-                            .fill(Color(hex: 0xF472B6))
-                            .overlay(Circle().stroke(Color(hex: 0xBE185D), lineWidth: max(1.5, side * 0.02)))
-                            .frame(width: side * 0.15, height: side * 0.15)
-                            .offset(y: -side * 0.16)
-                        Circle()
-                            .fill(Color(hex: 0xEC4899))
-                            .overlay(Circle().stroke(Color(hex: 0xBE185D), lineWidth: max(2, side * 0.025)))
-                            .frame(width: side * 0.24, height: side * 0.24)
-                            .offset(y: side * 0.05)
-                        Capsule()
-                            .fill(Color(hex: 0x6366F1))
-                            .frame(width: side * 0.72, height: max(4, side * 0.05))
-                            .offset(y: side * 0.30)
-                    }
-                    .frame(height: side * 0.66)
-                    Text("SHANGHAI")
-                        .font(.system(size: side * 0.095, weight: .black, design: .rounded))
-                        .foregroundColor(Color(hex: 0x3730A3))
-                }
-            }
-        case "hongkong":
-            ZStack {
-                Color(hex: 0xFCE7F3)
-                VStack(spacing: side * 0.04) {
-                    ZStack(alignment: .bottom) {
-                        HStack(alignment: .bottom, spacing: side * 0.06) {
-                            RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0x6366F1)).frame(width: side * 0.16, height: side * 0.42)
-                            RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0xEC4899)).frame(width: side * 0.19, height: side * 0.54)
-                            RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0x3B82F6)).frame(width: side * 0.18, height: side * 0.36)
-                        }
-                        .padding(.bottom, side * 0.08)
-                        RoundedRectangle(cornerRadius: side * 0.04)
-                            .fill(Color(hex: 0x38BDF8))
-                            .frame(width: side * 0.78, height: side * 0.13)
-                    }
-                    .frame(height: side * 0.62)
-                    Text("HONG KONG")
-                        .font(.system(size: side * 0.09, weight: .black, design: .rounded))
-                        .foregroundColor(Color(hex: 0x9D174D))
-                }
-            }
-
-        default:
-            emojiScene(bg: 0xF1F5F9, emoji: "⭐️", side: side)
+        } else {
+            specialScene(side: side)
         }
     }
 
-    // MARK: - Helpers
+    @ViewBuilder
+    private func specialScene(side: CGFloat) -> some View {
+        switch artKey {
+        case "palette": paletteScene(side: side)
+        case "clock1030": clock1030Scene(side: side)
+        case "now": nowClockScene(side: side)
+        case "morning": morningScene(side: side)
+        case "noon": noonScene(side: side)
+        case "afternoon": afternoonScene(side: side)
+        case "night": nightScene(side: side)
+        case "tomorrow": tomorrowScene(side: side)
+        case "alittle": aLittleScene(side: side)
+        case "chschool": chineseSchoolScene(side: side)
+        case "beijing": beijingScene(side: side)
+        case "shanghai": shanghaiScene(side: side)
+        case "hongkong": hongKongScene(side: side)
+        default: emojiScene(bg: 0xF1F5F9, emoji: "⭐️", side: side)
+        }
+    }
+
+    // MARK: - Custom Vector Scenes
+
+    private func paletteScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xFEF9C3)
+            Circle()
+                .fill(Color(hex: 0xFDE68A))
+                .overlay(Circle().stroke(Color(hex: 0xB45309), lineWidth: max(2, side * 0.03)))
+                .padding(side * 0.15)
+            paintDot(color: Color(hex: 0xEF4444), side: side, dx: -0.17, dy: -0.10)
+            paintDot(color: Color(hex: 0xF59E0B), side: side, dx: 0.0, dy: -0.20)
+            paintDot(color: Color(hex: 0x22C55E), side: side, dx: 0.17, dy: -0.10)
+            paintDot(color: Color(hex: 0x3B82F6), side: side, dx: 0.18, dy: 0.08)
+            paintDot(color: Color(hex: 0xA855F7), side: side, dx: -0.16, dy: 0.10)
+            Circle()
+                .fill(Color(hex: 0xFEF9C3))
+                .overlay(Circle().stroke(Color(hex: 0xB45309), lineWidth: max(1.5, side * 0.02)))
+                .frame(width: side * 0.12, height: side * 0.12)
+                .offset(x: 0, y: side * 0.18)
+        }
+    }
+
+    private func clock1030Scene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xEEF2FF)
+            VStack(spacing: side * 0.04) {
+                ZStack {
+                    Circle()
+                        .fill(Color.white)
+                        .overlay(Circle().stroke(Color(hex: 0x4F46E5), lineWidth: max(2.5, side * 0.04)))
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Color(hex: 0x1E293B))
+                        .frame(width: max(2.5, side * 0.04), height: side * 0.19)
+                        .offset(y: -side * 0.08)
+                        .rotationEffect(.degrees(-45))
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Color(hex: 0xE11D48))
+                        .frame(width: max(2, side * 0.03), height: side * 0.24)
+                        .offset(y: side * 0.10)
+                    Circle()
+                        .fill(Color(hex: 0x1E293B))
+                        .frame(width: side * 0.07, height: side * 0.07)
+                }
+                .frame(width: side * 0.62, height: side * 0.62)
+
+                badgeLabel("10:30", bg: Color(hex: 0x4F46E5), fg: .white, side: side)
+            }
+        }
+    }
+
+    private func nowClockScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xFEF3C7)
+            VStack(spacing: side * 0.05) {
+                ZStack {
+                    Circle()
+                        .fill(Color.white)
+                        .overlay(Circle().stroke(Color(hex: 0xF59E0B), lineWidth: max(2.5, side * 0.04)))
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Color(hex: 0xF59E0B))
+                        .frame(width: max(2.5, side * 0.035), height: side * 0.18)
+                        .offset(y: -side * 0.08)
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Color(hex: 0xEF4444))
+                        .frame(width: side * 0.16, height: max(2.5, side * 0.035))
+                        .offset(x: side * 0.07)
+                    Circle()
+                        .fill(Color(hex: 0x1E293B))
+                        .frame(width: side * 0.07, height: side * 0.07)
+                }
+                .frame(width: side * 0.56, height: side * 0.56)
+
+                badgeLabel("NOW!", bg: Color(hex: 0xF59E0B), fg: .white, side: side)
+            }
+        }
+    }
+
+    private func morningScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xE0F2FE)
+            VStack(spacing: 0) {
+                Spacer()
+                Circle()
+                    .fill(Color(hex: 0xFBBF24))
+                    .overlay(Circle().stroke(Color(hex: 0xF59E0B), lineWidth: max(2, side * 0.025)))
+                    .frame(width: side * 0.42, height: side * 0.42)
+                    .offset(y: side * 0.14)
+                ZStack {
+                    RoundedRectangle(cornerRadius: side * 0.12)
+                        .fill(Color(hex: 0x4ADE80))
+                        .frame(height: side * 0.34)
+                    Text("AM ☀️")
+                        .font(.system(size: side * 0.11, weight: .black, design: .rounded))
+                        .foregroundColor(Color(hex: 0x14532D))
+                }
+            }
+        }
+    }
+
+    private func noonScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xBAE6FD)
+            VStack(spacing: side * 0.08) {
+                Text("☀️").font(.system(size: side * 0.44))
+                badgeLabel("12:00", bg: Color(hex: 0x0284C7), fg: .white, side: side)
+            }
+        }
+    }
+
+    private func afternoonScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xFFEDD5)
+            VStack(spacing: side * 0.06) {
+                Text("🌤️").font(.system(size: side * 0.48))
+                badgeLabel("PM", bg: Color(hex: 0xEA580C), fg: .white, side: side)
+            }
+        }
+    }
+
+    private func nightScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0x1E1B4B)
+            Text("🌙").font(.system(size: side * 0.50))
+            Text("⭐").font(.system(size: side * 0.16)).offset(x: -side * 0.28, y: -side * 0.24)
+            Text("✨").font(.system(size: side * 0.14)).offset(x: side * 0.28, y: -side * 0.20)
+            Text("✨").font(.system(size: side * 0.14)).offset(x: -side * 0.24, y: side * 0.26)
+        }
+    }
+
+    private func tomorrowScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xFEF3C7)
+            VStack(spacing: 0) {
+                Text("NEXT DAY")
+                    .font(.system(size: side * 0.095, weight: .black, design: .rounded))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, side * 0.04)
+                    .background(Color(hex: 0xF59E0B))
+                Spacer(minLength: 0)
+                Text("+1 →")
+                    .font(.system(size: side * 0.23, weight: .black, design: .rounded))
+                    .foregroundColor(Color(hex: 0xEA580C))
+                Spacer(minLength: 0)
+            }
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: side * 0.12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: side * 0.12, style: .continuous)
+                    .stroke(Color(hex: 0xF59E0B), lineWidth: max(2, side * 0.03))
+            )
+            .padding(side * 0.15)
+        }
+    }
+
+    private func aLittleScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xF3E8FF)
+            VStack(spacing: side * 0.04) {
+                Text("🤏").font(.system(size: side * 0.46))
+                badgeLabel("A LITTLE", bg: Color(hex: 0x9333EA), fg: .white, side: side)
+            }
+        }
+    }
+
+    private func chineseSchoolScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xFEE2E2)
+            VStack(spacing: 0) {
+                TriangleRoof()
+                    .fill(Color(hex: 0xDC2626))
+                    .frame(width: side * 0.72, height: side * 0.24)
+                ZStack {
+                    RoundedRectangle(cornerRadius: side * 0.05)
+                        .fill(Color.white)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: side * 0.05)
+                                .stroke(Color(hex: 0xDC2626), lineWidth: max(2, side * 0.03))
+                        )
+                    Text("中文")
+                        .font(.system(size: side * 0.20, weight: .black))
+                        .foregroundColor(Color(hex: 0xDC2626))
+                }
+                .frame(width: side * 0.60, height: side * 0.42)
+            }
+        }
+    }
+
+    private func beijingScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xFEE2E2)
+            VStack(spacing: side * 0.03) {
+                VStack(spacing: 0) {
+                    TriangleRoof()
+                        .fill(Color(hex: 0xF59E0B))
+                        .frame(width: side * 0.66, height: side * 0.18)
+                    Rectangle()
+                        .fill(Color(hex: 0xEF4444))
+                        .frame(width: side * 0.56, height: side * 0.13)
+                    ZStack(alignment: .bottom) {
+                        RoundedRectangle(cornerRadius: side * 0.04)
+                            .fill(Color(hex: 0xB91C1C))
+                            .frame(width: side * 0.70, height: side * 0.26)
+                        HStack(spacing: side * 0.09) {
+                            Capsule().fill(Color(hex: 0xFEF2F2)).frame(width: side * 0.10, height: side * 0.14)
+                            Capsule().fill(Color(hex: 0xFEF2F2)).frame(width: side * 0.14, height: side * 0.18)
+                            Capsule().fill(Color(hex: 0xFEF2F2)).frame(width: side * 0.10, height: side * 0.14)
+                        }
+                    }
+                }
+                Text("BEIJING")
+                    .font(.system(size: side * 0.10, weight: .black, design: .rounded))
+                    .foregroundColor(Color(hex: 0x991B1B))
+            }
+        }
+    }
+
+    private func shanghaiScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xE0E7FF)
+            VStack(spacing: side * 0.04) {
+                ZStack {
+                    Rectangle()
+                        .fill(Color(hex: 0xEC4899))
+                        .frame(width: max(3, side * 0.04), height: side * 0.64)
+                    Circle()
+                        .fill(Color(hex: 0xF472B6))
+                        .overlay(Circle().stroke(Color(hex: 0xBE185D), lineWidth: max(1.5, side * 0.02)))
+                        .frame(width: side * 0.15, height: side * 0.15)
+                        .offset(y: -side * 0.16)
+                    Circle()
+                        .fill(Color(hex: 0xEC4899))
+                        .overlay(Circle().stroke(Color(hex: 0xBE185D), lineWidth: max(2, side * 0.025)))
+                        .frame(width: side * 0.24, height: side * 0.24)
+                        .offset(y: side * 0.05)
+                    Capsule()
+                        .fill(Color(hex: 0x6366F1))
+                        .frame(width: side * 0.72, height: max(4, side * 0.05))
+                        .offset(y: side * 0.30)
+                }
+                .frame(height: side * 0.66)
+                Text("SHANGHAI")
+                    .font(.system(size: side * 0.095, weight: .black, design: .rounded))
+                    .foregroundColor(Color(hex: 0x3730A3))
+            }
+        }
+    }
+
+    private func hongKongScene(side: CGFloat) -> some View {
+        ZStack {
+            Color(hex: 0xFCE7F3)
+            VStack(spacing: side * 0.04) {
+                ZStack(alignment: .bottom) {
+                    HStack(alignment: .bottom, spacing: side * 0.06) {
+                        RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0x6366F1)).frame(width: side * 0.16, height: side * 0.42)
+                        RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0xEC4899)).frame(width: side * 0.19, height: side * 0.54)
+                        RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0x3B82F6)).frame(width: side * 0.18, height: side * 0.36)
+                    }
+                    .padding(.bottom, side * 0.08)
+                    RoundedRectangle(cornerRadius: side * 0.04)
+                        .fill(Color(hex: 0x38BDF8))
+                        .frame(width: side * 0.78, height: side * 0.13)
+                }
+                .frame(height: side * 0.62)
+                Text("HONG KONG")
+                    .font(.system(size: side * 0.09, weight: .black, design: .rounded))
+                    .foregroundColor(Color(hex: 0x9D174D))
+            }
+        }
+    }
+
+    // MARK: - Reusable Builders
 
     private func emojiScene(bg: UInt, emoji: String, badge: String? = nil, scale: CGFloat = 0.52, side: CGFloat) -> some View {
         ZStack {
@@ -413,8 +465,7 @@ struct WordArtView: View {
                 .overlay(Circle().stroke(Color(hex: 0xFDA4AF), lineWidth: max(2, side * 0.025)))
                 .padding(side * 0.14)
             VStack(spacing: side * 0.02) {
-                Text(emoji)
-                    .font(.system(size: side * 0.42))
+                Text(emoji).font(.system(size: side * 0.42))
                 Text(label)
                     .font(.system(size: side * 0.11, weight: .black, design: .rounded))
                     .foregroundColor(Color(hex: 0xBE123C))
@@ -426,14 +477,14 @@ struct WordArtView: View {
         }
     }
 
-    private func colorBlob(bg: UInt, fill: UInt, stroke: UInt, face: Color, side: CGFloat) -> some View {
-        ZStack {
-            Color(hex: bg)
+    private func colorBlob(spec: ColorBlobSpec, side: CGFloat) -> some View {
+        let face = Color(hex: spec.faceHex)
+        return ZStack {
+            Color(hex: spec.bg)
             Circle()
-                .fill(Color(hex: fill))
-                .overlay(Circle().stroke(Color(hex: stroke), lineWidth: max(2.5, side * 0.035)))
+                .fill(Color(hex: spec.fill))
+                .overlay(Circle().stroke(Color(hex: spec.stroke), lineWidth: max(2.5, side * 0.035)))
                 .frame(width: side * 0.64, height: side * 0.64)
-            // Smiling face
             VStack(spacing: side * 0.05) {
                 HStack(spacing: side * 0.14) {
                     Circle().fill(face).frame(width: side * 0.07, height: side * 0.07)
@@ -532,7 +583,7 @@ struct WordArtView: View {
                     positionBox(width: side * 0.58, height: side * 0.54, hollow: true)
                     coralBall(diameter: side * 0.28)
                 }
-            default: // pos_out
+            default:
                 HStack(alignment: .bottom, spacing: side * 0.06) {
                     positionBox(width: side * 0.42, height: side * 0.44, hollow: true)
                     VStack(spacing: side * 0.04) {
